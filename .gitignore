@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+deliverables/*.aux
+deliverables/*.bbl
+deliverables/*.bcf
+deliverables/*.blg
+deliverables/*.lof
+deliverables/*.log
+deliverables/*.lot
+deliverables/*.out
+deliverables/*.run.xml
+deliverables/*.toc

@@ -1,0 +1,230 @@
+\chapter{Failles découvertes et recommandations}
+\label{chap:findings}
+
+\section{Vue d'ensemble des failles}
+Huit vulnérabilités distinctes ont été confirmées (\textbf{V01} à \textbf{V08}), et une faiblesse potentielle (\textbf{V09}, \gls{ReDoS}) est signalée avec un statut suspecté faute de reproduction unitaire horodatée (tableau~\ref{tab:vulns}). Chaque classification suit le référentiel \gls{OWASP} API Security Top~10~(2023)~\cite{owasp_api_2023}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Synthèse des 8 vulnérabilités confirmées et de la faiblesse potentielle V09}
+  \label{tab:vulns}
+  \footnotesize
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}ll>{\raggedright\arraybackslash}p{0.20\textwidth}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Intitulé} & \textbf{Classification primaire} & \textbf{Sévérité} & \textbf{CID} & \textbf{Endpoint} \\
+    \midrule
+    V01 & Secret JWT codé en dur (\texttt{random}) & API2:2023 Broken Auth & Critique & C, I, D & \texttt{/users/v1/login}, \texttt{/me} \\
+    V02 & Modification mot de passe tiers & API1:2023 BOLA & Critique & C, I & \texttt{PUT .../\{user\}/password} \\
+    V03 & Lecture secret livre d'un tiers & API1:2023 BOLA & Élevée & C & \texttt{GET /books/v1/\{book\}} \\
+    V04 & Élévation \texttt{admin: true} & API3:2023 BOPLA & Critique & C, I, D & \texttt{POST /users/v1/register} \\
+    V05 & Endpoint de debug public (\texttt{/\_debug}) & API8:2023 Misconfig & Critique & C & \texttt{GET /users/v1/\_debug} \\
+    V06 & Injection SQL sur \texttt{\{username\}} & CWE-89 (SQL Injection) & Critique & C & \texttt{GET /users/v1/\{user\}} \\
+    V07 & Débogueur Werkzeug actif (500) & API8:2023 Misconfig & Élevée & C & \texttt{/me}, \texttt{/books/v1}, \texttt{DELETE} \\
+    V08 & Énumération comptes et secrets & API2:2023 Broken Auth & Moyenne & C & \texttt{GET /users/v1}, \texttt{/login} \\
+    \midrule
+    V09 & Regex ReDoS (statut : \textit{potentielle}) & API4:2023 Resource & Moyenne* & D* & \texttt{PUT .../\{user\}/email} \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{4pt}\scriptsize *V09 est classée comme potentielle / suspectée (voir section~\ref{sec:v09}). Critères CID : C = Confidentialité, I = Intégrité, D = Disponibilité.
+\end{table}
+
+\section{Fiches détaillées et corrections Python/Flask}
+
+\subsection*{V01 -- Secret JWT codé en dur (\texttt{random})}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{POST /users/v1/login}, \texttt{GET /me}, et toute route protégée par \texttt{bearerAuth}.
+  \item \textbf{Classification et sévérité :} OWASP API2:2023 Broken Authentication -- \textbf{Critique}.
+  \item \textbf{Description et impact :} Les jetons \gls{JWT} sont signés en \texttt{HS256} avec une clé statique triviale. Un attaquant connaissant ou devinant ce secret forge un jeton \texttt{admin} valide et usurpe n'importe quel compte.
+  \item \textbf{Preuve :} \texttt{lab/vampi-src/config.py:13} définit \texttt{vuln\_app.app.config['SECRET\_KEY'] = 'random'}. Un jeton \texttt{HS256} signé avec \texttt{b"random"} et \texttt{"sub": "admin"} obtient HTTP~200 sur \texttt{GET /me} (\texttt{"admin": true}) et HTTP~200 sur \texttt{DELETE /users/v1/name2}.
+  \item \textbf{Cause racine :} Clé secrète en dur dans \texttt{config.py:13} utilisée par \texttt{encode\_auth\_token} et \texttt{decode\_auth\_token} (\texttt{models/user\_model.py:39,48}).
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+import os
+
+secret_key = os.environ.get("JWT_SECRET_KEY")
+if not secret_key or len(secret_key) < 32:
+    raise RuntimeError("JWT_SECRET_KEY doit etre definie (>= 32 caracteres)")
+vuln_app.app.config["SECRET_KEY"] = secret_key
+\end{lstlisting}
+\textbf{Durcissement en production :} Générer la clé via un gestionnaire de secrets, imposer une rotation périodique (ou \texttt{RS256}/\texttt{EdDSA} asymétrique) et ajouter une liste de révocation (\texttt{jti}).
+
+\subsection*{V02 -- Modification du mot de passe d'un tiers (BOLA/IDOR)}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{PUT /users/v1/\{username\}/password}.
+  \item \textbf{Classification et sévérité :} OWASP API1:2023 Broken Object Level Authorization -- \textbf{Critique}.
+  \item \textbf{Description et impact :} Tout utilisateur authentifié peut écraser le mot de passe d'un autre compte (y compris \texttt{admin}), permettant la prise de contrôle complète du compte.
+  \item \textbf{Preuve :} Dans Postman GUI, Newman (\texttt{03-BOLA-IDOR} \#19--\#20) et ZAP (\texttt{artifacts/zap/zap-bola-tests.md}), \texttt{alice} (\texttt{tokenA}) envoie \texttt{PUT /users/v1/bob\_p21/password} (HTTP~204), puis s'authentifie sur \texttt{POST /users/v1/login} avec le nouveau mot de passe (HTTP~200, \texttt{auth\_token} obtenu).
+  \item \textbf{Cause racine :} \texttt{api\_views/users.py:187} exécute \texttt{User.query.filter\_by(username=username).first()} sans vérifier que \texttt{resp['sub'] == username}.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+from werkzeug.security import generate_password_hash
+
+def update_password(username):
+    request_data = request.get_json(silent=True) or {}
+    resp = token_validator(request.headers.get("Authorization"))
+    if "error" in resp:
+        return Response(error_message_helper(resp), 401, mimetype="application/json")
+    if resp["sub"] != username:
+        return Response(error_message_helper("Forbidden."), 403, mimetype="application/json")
+    user = User.query.filter_by(username=resp["sub"]).first()
+    if not user:
+        return Response(error_message_helper("User not found."), 404, mimetype="application/json")
+    new_pwd = request_data.get("password")
+    if not isinstance(new_pwd, str) or len(new_pwd) < 12:
+        return Response(error_message_helper("Password policy not met."), 400, mimetype="application/json")
+    user.password = generate_password_hash(new_pwd)
+    db.session.commit()
+    return Response(json.dumps({"status": "success", "Password": "Updated."}), 204, mimetype="application/json")
+\end{lstlisting}
+\textbf{Durcissement en production :} Exiger le mot de passe actuel lors du changement, utiliser \texttt{argon2}/\texttt{bcrypt}, et invalider les anciens jetons après modification.
+
+\subsection*{V03 -- Lecture du secret d'un livre appartenant à un tiers (BOLA/IDOR)}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{GET /books/v1/\{book\_title\}}.
+  \item \textbf{Classification et sévérité :} OWASP API1:2023 Broken Object Level Authorization -- \textbf{Élevée}.
+  \item \textbf{Description et impact :} Tout utilisateur connecté accède au champ confidentiel \texttt{secret} d'un livre créé par un autre utilisateur.
+  \item \textbf{Preuve :} \texttt{GET /books/v1/bobSecretBook} avec \texttt{tokenA} retourne HTTP~200 et \texttt{\{"book\_title": "bobSecretBook", "owner": "bob\_p21", "secret": "bob-confidential-secret"\}} (Newman \#15 et \texttt{zap-bola-tests.md}).
+  \item \textbf{Cause racine :} \texttt{api\_views/books.py:51} interroge \texttt{Book.query.filter\_by(book\_title=str(book\_title)).first()} sans filtrer sur l'utilisateur courant.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+user = User.query.filter_by(username=resp["sub"]).first()
+if not user:
+    return Response(error_message_helper("User not found."), 404, mimetype="application/json")
+book = Book.query.filter_by(user=user, book_title=str(book_title)).first()
+if not book:
+    return Response(error_message_helper("Book not found!"), 404, mimetype="application/json")
+\end{lstlisting}
+\textbf{Durcissement en production :} Remplacer l'identifiant prévisible par un UUID par utilisateur et retourner HTTP~403 ou HTTP~404 uniforme selon la politique anti-énumération.
+
+\subsection*{V04 -- Élévation de privilège via \texttt{admin: true} à l'inscription (BOPLA)}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{POST /users/v1/register}.
+  \item \textbf{Classification et sévérité :} OWASP API3:2023 Broken Object Property Level Authorization -- \textbf{Critique}.
+  \item \textbf{Description et impact :} L'API accepte une propriété \texttt{admin: true} absente de la documentation publique, octroyant le rôle administrateur à un nouvel inscrit (qui peut ensuite supprimer n'importe quel compte via \texttt{DELETE}).
+  \item \textbf{Preuve :} Dans Newman (\#29--\#31), l'envoi de \texttt{\{"username": "bopla\_admin\_p21", ..., "admin": true\}} retourne HTTP~200, puis \texttt{GET /me} confirme \texttt{"admin": true}.
+  \item \textbf{Cause racine :} \texttt{api\_views/json\_schemas.py:1-9} n'interdit pas \texttt{"additionalProperties": False}, et \texttt{api\_views/users.py:60-66} copie \texttt{request\_data['admin']} dans l'objet \texttt{User}.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+register_user_schema = {
+    "type": "object",
+    "properties": {
+        "username": {"type": "string", "minLength": 3, "maxLength": 64},
+        "password": {"type": "string", "minLength": 12},
+        "email": {"type": "string", "format": "email"}
+    },
+    "required": ["username", "password", "email"],
+    "additionalProperties": False
+}
+# Dans register_user(): ignorer toute propriete admin et hacher le mot de passe
+user = User(
+    username=request_data["username"],
+    password=generate_password_hash(request_data["password"]),
+    email=request_data["email"],
+    admin=False
+)
+\end{lstlisting}
+\textbf{Durcissement en production :} Valider les schémas via Pydantic/Marshmallow avec rejet strict des champs inconnus et vérification de l'email par jeton.
+
+\subsection*{V05 -- Exposition publique des mots de passe en clair sur \texttt{/users/v1/\_debug}}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{GET /users/v1/\_debug}.
+  \item \textbf{Classification et sévérité :} OWASP API8:2023 Security Misconfiguration (endpoint de débogage public exposant CWE-200 / CWE-256) -- \textbf{Critique}.
+  \item \textbf{Description et impact :} Un endpoint de débogage non authentifié divulgue tous les identifiants, emails, statuts \texttt{admin} et mots de passe en clair stockés en base.
+  \item \textbf{Preuve :} \texttt{GET /users/v1/\_debug} sans jeton retourne HTTP~200 avec \texttt{"password": "pass1", "admin": false} pour \texttt{name1} et les données du compte \texttt{admin} (Newman \#35).
+  \item \textbf{Cause racine :} \texttt{api\_views/users.py:24-26} expose \texttt{User.get\_all\_users\_debug()} sans contrôle d'accès, et \texttt{models/user\_model.py:24} stocke le mot de passe en clair.
+\end{itemize}
+\textbf{Correction minimale :} Supprimer la route \texttt{/users/v1/\_debug} de \texttt{openapi3.yml} et supprimer \texttt{debug()} / \texttt{json\_debug()}, tout en hachant les mots de passe à la création (\texttt{generate\_password\_hash}) et en vérifiant le hash via \texttt{check\_password\_hash} dans \texttt{login\_user()}.
+\begin{lstlisting}[language=Python]
+from werkzeug.security import check_password_hash
+
+if user and check_password_hash(user.password, request_data.get("password", "")):
+    auth_token = user.encode_auth_token(user.username)
+\end{lstlisting}
+\textbf{Durcissement en production :} Ajouter un test de non-régression CI vérifiant que toute route \texttt{\_*debug} renvoie HTTP~404.
+
+\subsection*{V06 -- Injection SQL dans le paramètre \texttt{\{username\}}}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{GET /users/v1/\{username\}}.
+  \item \textbf{Classification et sévérité :} CWE-89 SQL Injection (hors catégorie dédiée dans API Top~10~2023, rattachée à OWASP A03:2021 Injection) -- \textbf{Critique}.
+  \item \textbf{Description et impact :} Le paramètre de chemin \texttt{\{username\}} est concaténé dans une requête SQL brute, permettant de contourner le prédicat \texttt{WHERE} ou d'extraire des données via \texttt{UNION SELECT}.
+  \item \textbf{Preuve :} \texttt{GET /users/v1/' OR 1=1 --} retourne HTTP~200 \texttt{\{"username": "name1", "email": "mail1@mail.com"\}} (Newman \#37).
+  \item \textbf{Cause racine :} \texttt{models/user\_model.py:72-73} construit \texttt{f"SELECT * FROM users WHERE username = '\{username\}'"} exécuté par \texttt{db.session.execute(text(...))}.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+@staticmethod
+def get_user(username):
+    user = User.query.filter_by(username=username).first()
+    return json.dumps(user.json()) if user else None
+\end{lstlisting}
+\textbf{Durcissement en production :} Appliquer les principes du moindre privilège sur le compte SQL et bloquer toute requête brute \texttt{text()} non paramétrée par analyse statique (Bandit/Semgrep).
+
+\subsection*{V07 -- Débogueur Werkzeug actif et fuite de code source en HTTP~500}
+\begin{itemize}
+  \item \textbf{Endpoints affectés :} \texttt{GET /me}, \texttt{POST /books/v1}, \texttt{DELETE /users/v1/\{username\}} (tout plantage Python).
+  \item \textbf{Classification et sévérité :} OWASP API8:2023 Security Misconfiguration -- \textbf{Élevée}.
+  \item \textbf{Description et impact :} Lorsque le jeton JWT est valide mais que l'utilisateur n'existe plus en base (\texttt{user is None}), le code lève \texttt{AttributeError} et le débogueur Werkzeug renvoie une page HTML contenant le code source Python et le débogueur interactif.
+  \item \textbf{Preuve :} L'Active Scan ZAP (\texttt{90022}, \texttt{10027}, \texttt{10109}) capture des réponses \texttt{HTTP/1.1 500 INTERNAL SERVER ERROR} contenant \texttt{debugger.js} et les lignes \texttt{if user.admin:} dans \texttt{zap-report.json}.
+  \item \textbf{Cause racine :} \texttt{app.py:17} démarre Flask avec \texttt{debug=True}, et \texttt{users.py:33,211} ainsi que \texttt{books.py:27} omettent \texttt{if not user:}.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+# 1. Dans app.py: desactiver le mode debug
+if __name__ == "__main__":
+    vuln_app.run(host="0.0.0.0", port=5000, debug=False)
+
+# 2. Dans me(), delete_user(), add_new_book(): verifier user avant tout acces
+user = User.query.filter_by(username=resp["sub"]).first()
+if not user:
+    return Response(error_message_helper("Invalid user."), 401, mimetype="application/json")
+\end{lstlisting}
+\textbf{Durcissement en production :} Déployer derrière Gunicorn/uWSGI, ajouter un gestionnaire global d'exception 500 renvoyant uniquement du JSON générique, et ajouter les en-têtes \texttt{X-Content-Type-Options: nosniff} et TLS/HTTPS.
+
+\subsection*{V08 -- Exposition de la liste des utilisateurs et énumération à la connexion}
+\begin{itemize}
+  \item \textbf{Endpoints affectés :} \texttt{GET /users/v1}, \texttt{GET /users/v1/\{username\}}, \texttt{POST /users/v1/login}.
+  \item \textbf{Classification et sévérité :} OWASP API2:2023 Broken Authentication -- \textbf{Moyenne}.
+  \item \textbf{Description et impact :} Tout utilisateur anonyme peut lister l'ensemble des comptes et adresses email, et les messages d'erreur de connexion révèlent si un identifiant existe.
+  \item \textbf{Preuve :} \texttt{GET /users/v1} sans jeton retourne HTTP~200 avec la liste complète des comptes (Newman \#13, ZAP \texttt{zap-auth-tests.md}) ; \texttt{POST /users/v1/login} distingue \texttt{"Username does not exist"} de \texttt{"Password is not correct..."} (\texttt{api\_views/users.py:101-106}).
+  \item \textbf{Cause racine :} Absence de sécurité \texttt{bearerAuth} et de contrôle de rôle sur \texttt{get\_all\_users()}, et branchement explicite de messages distincts dans \texttt{login\_user()}.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+# 1. Restreindre GET /users/v1 aux administrateurs
+def get_all_users():
+    resp = token_validator(request.headers.get("Authorization"))
+    if "error" in resp:
+        return Response(error_message_helper(resp), 401, mimetype="application/json")
+    caller = User.query.filter_by(username=resp["sub"]).first()
+    if not caller or not caller.admin:
+        return Response(error_message_helper("Forbidden."), 403, mimetype="application/json")
+    return jsonify({"users": User.get_all_users()})
+
+# 2. Dans login_user(): reponse uniforme HTTP 401
+return Response(error_message_helper("Invalid credentials."), 401, mimetype="application/json")
+\end{lstlisting}
+\textbf{Durcissement en production :} Appliquer une limitation de débit (\textit{rate limiting}) sur \texttt{/login} et limiter l'accès de \texttt{GET /users/v1/\{username\}} au propriétaire ou à un administrateur.
+
+\subsection*{V09 -- Expression régulière ReDoS sur la mise à jour d'email (Statut : Potentielle / Suspectée)}
+\label{sec:v09}
+\begin{itemize}
+  \item \textbf{Endpoint affecté :} \texttt{PUT /users/v1/\{username\}/email}.
+  \item \textbf{Classification et sévérité :} OWASP API4:2023 Unrestricted Resource Consumption -- \textbf{Moyenne (Potentielle / Suspectée)}.
+  \item \textbf{Description et impact :} La fonction \texttt{update\_email()} valide le champ \texttt{email} via une expression régulière à quantificateurs imbriqués (\texttt{([-.\textbackslash w]*[0-9a-zA-Z])*}) sensible au retour sur trace exponentiel.
+  \item \textbf{Évaluation des preuves disponibles :} Le code source (\texttt{api\_views/users.py:143-146}) contient le commentaire \texttt{\# Regex DoS} et cette expression vulnérable. Lors de l'Active Scan ZAP initial (avant exclusion de \texttt{/email}), \texttt{docker stats vampi-p21} a relevé \texttt{104,46\%} CPU et des requêtes parallèles ont bloqué jusqu'au redémarrage du conteneur. Cependant, le test unitaire borné à 22 caractères (\texttt{"a"*20 + "!"}) a répondu en \texttt{0,106~s} (HTTP~400) et aucun payload unitaire plus long n'a été horodaté isolément. Par rigueur méthodologique, l'utilisation CPU durant un scan multi-endpoints ne constituant pas à elle seule une preuve unitaire isolée, V09 est classée comme \textbf{potentielle / suspectée}.
+\end{itemize}
+\textbf{Correction minimale :}
+\begin{lstlisting}[language=Python]
+from email_validator import validate_email, EmailNotValidError
+
+try:
+    valid = validate_email(request_data["email"], check_deliverability=False)
+    user.email = valid.normalized
+except EmailNotValidError:
+    return Response(error_message_helper("Please provide a valid email address."), 400, mimetype="application/json")
+\end{lstlisting}
+\textbf{Durcissement en production :} Borner la longueur maximale du champ \texttt{email} à 254 caractères dans \texttt{json\_schemas.py} (\texttt{"maxLength": 254}), corriger la validation d'autorisation (\texttt{resp["sub"] == username}) et appliquer des timeouts WSGI par worker.

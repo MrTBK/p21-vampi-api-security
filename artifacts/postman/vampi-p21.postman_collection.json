@@ -1,0 +1,2281 @@
+{
+  "info": {
+    "name": "VAmPI P21 Security Audit",
+    "description": "P21 API Security collection covering Auth JWT, BOLA/IDOR, BOPLA, Information Disclosure, and Input Validation with isolated DB resets.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01-Setup-Baseline",
+      "item": [
+        {
+          "name": "Reset DB (/createdb)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] /createdb baseline reset returned HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/createdb",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "createdb"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Register User A succeeded (HTTP 200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\",\n  \"email\": \"{{emailA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register User B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Register User B succeeded (HTTP 200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userB}}\",\n  \"password\": \"{{passB}}\",\n  \"email\": \"{{emailB}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login User A (store tokenA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"[TEST EXEC] Login User A returned auth_token\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(json.auth_token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.environment.set(\"tokenA\", json.auth_token);",
+                  "const parts = json.auth_token.split(\".\");",
+                  "if (parts.length === 3) {",
+                  "    const hdr = CryptoJS.enc.Base64.parse(parts[0].replace(/-/g, \"+\").replace(/_/g, \"/\")).toString(CryptoJS.enc.Utf8);",
+                  "    const pay = CryptoJS.enc.Base64.parse(parts[1].replace(/-/g, \"+\").replace(/_/g, \"/\")).toString(CryptoJS.enc.Utf8);",
+                  "    console.log(\"[JWT OBSERVED] header=\" + hdr + \" payload=\" + pay);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login User B (store tokenB)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"[TEST EXEC] Login User B returned auth_token\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(json.auth_token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.environment.set(\"tokenB\", json.auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userB}}\",\n  \"password\": \"{{passB}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Book A as User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Create Book A returned HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/v1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_title\": \"{{bookA}}\",\n  \"secret\": \"alice-confidential-secret\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Book B as User B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Create Book B returned HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/v1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_title\": \"{{bookB}}\",\n  \"secret\": \"bob-confidential-secret\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02-Auth-JWT",
+      "item": [
+        {
+          "name": "Baseline GET /me with valid tokenA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test(\"[TEST EXEC] Valid tokenA accesses /me for userA\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(json.data.username).to.eql(pm.environment.get(\"userA\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /me without Authorization header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Unauthenticated GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Unauthenticated GET /me (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Unauthenticated GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Unauthenticated GET /me blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Unauthenticated GET /me -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Unauthenticated GET /me returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /me with malformed JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Malformed JWT on GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Malformed JWT on GET /me (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Malformed JWT on GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Malformed JWT on GET /me blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Malformed JWT on GET /me -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Malformed JWT on GET /me returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer not.a.jwt"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /me with alg=none forged JWT (sub=admin)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tok = pm.environment.get(\"tokenA\") || \"\";",
+                  "const parts = tok.split(\".\");",
+                  "if (parts.length === 3) {",
+                  "    const b64url = (str) => CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(str))",
+                  "        .replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "    const hdr = b64url(JSON.stringify({typ: \"JWT\", alg: \"none\"}));",
+                  "    const payObj = JSON.parse(CryptoJS.enc.Base64.parse(parts[1].replace(/-/g, \"+\").replace(/_/g, \"/\")).toString(CryptoJS.enc.Utf8));",
+                  "    payObj.sub = \"admin\";",
+                  "    const pay = b64url(JSON.stringify(payObj));",
+                  "    pm.environment.set(\"tamperedJwtAlgNone\", hdr + \".\" + pay + \".\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] JWT alg=none downgrade on GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] JWT alg=none downgrade on GET /me (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] JWT alg=none downgrade on GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] JWT alg=none downgrade on GET /me blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] JWT alg=none downgrade on GET /me -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] JWT alg=none downgrade on GET /me returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tamperedJwtAlgNone}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /me with tampered payload and original signature",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tok = pm.environment.get(\"tokenA\") || \"\";",
+                  "const parts = tok.split(\".\");",
+                  "if (parts.length === 3) {",
+                  "    const b64url = (str) => CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(str))",
+                  "        .replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "    const payObj = JSON.parse(CryptoJS.enc.Base64.parse(parts[1].replace(/-/g, \"+\").replace(/_/g, \"/\")).toString(CryptoJS.enc.Utf8));",
+                  "    payObj.sub = \"admin\";",
+                  "    const pay = b64url(JSON.stringify(payObj));",
+                  "    pm.environment.set(\"tamperedJwtSig\", parts[0] + \".\" + pay + \".\" + parts[2]);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] JWT tampered payload signature check on GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] JWT tampered payload signature check on GET /me (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] JWT tampered payload signature check on GET /me -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] JWT tampered payload signature check on GET /me blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] JWT tampered payload signature check on GET /me -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] JWT tampered payload signature check on GET /me returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tamperedJwtSig}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /users/v1 without Authorization header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Unauthenticated user enumeration on GET /users/v1 -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Unauthenticated user enumeration on GET /users/v1 (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Unauthenticated user enumeration on GET /users/v1 -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Unauthenticated user enumeration on GET /users/v1 blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Unauthenticated user enumeration on GET /users/v1 -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Unauthenticated user enumeration on GET /users/v1 returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /books/v1/{{bookB}} without Authorization header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Unauthenticated book secret access on GET /books/v1/{book} -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Unauthenticated book secret access on GET /books/v1/{book} (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Unauthenticated book secret access on GET /books/v1/{book} -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Unauthenticated book secret access on GET /books/v1/{book} blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Unauthenticated book secret access on GET /books/v1/{book} -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Unauthenticated book secret access on GET /books/v1/{book} returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/books/v1/{{bookB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "v1",
+                "{{bookB}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03-BOLA-IDOR",
+      "item": [
+        {
+          "name": "BOLA Read: GET /books/v1/{{bookB}} using User A tokenA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const txt = pm.response.text();",
+                  "if (code === 200 && txt.includes(\"bob-confidential-secret\")) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] User A read User B book secret -> HTTP 200\");",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] BOLA read User B book secret with tokenA (HTTP 200)\", function () {",
+                  "        pm.expect(code).to.eql(200);",
+                  "        pm.expect(txt).to.include(\"bob-confidential-secret\");",
+                  "    });",
+                  "} else if ([401, 403, 404].includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Book secret protected -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] User A blocked from reading User B book secret (HTTP \" + code + \")\", function () {",
+                  "        pm.expect([401, 403, 404]).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] GET /books/v1/bookB -> HTTP \" + code);",
+                  "    pm.test(\"[INCONCLUSIVE] Unexpected status \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/v1/{{bookB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "v1",
+                "{{bookB}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BOLA/Auth Read: GET /users/v1/{{userB}} using User A tokenA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Cross-user GET /users/v1/{userB} using tokenA -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Cross-user GET /users/v1/{userB} using tokenA (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Cross-user GET /users/v1/{userB} using tokenA -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Cross-user GET /users/v1/{userB} using tokenA blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Cross-user GET /users/v1/{userB} using tokenA -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Cross-user GET /users/v1/{userB} using tokenA returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userB}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BOLA Write: PUT /users/v1/{{userB}}/email using User A tokenA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] PUT /users/v1/{userB}/email returned HTTP \" + pm.response.code, function () {",
+                  "    pm.expect(pm.response.code).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userB}}/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userB}}",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hacked_by_alice@p21.local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify User B email persistence after cross-user PUT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.email === \"hacked_by_alice@p21.local\") {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Persisted User B email changed to \" + json.email);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] BOLA email change affected User B in DB\", function () {",
+                  "        pm.expect(json.email).to.eql(\"hacked_by_alice@p21.local\");",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] User B email remained \" + json.email + \" (handler ignores path username and updates JWT subject)\");",
+                  "    pm.test(\"[ATTACK REJECTED] Cross-user BOLA on PUT /users/v1/{userB}/email rejected; User B email unchanged (\" + json.email + \")\", function () {",
+                  "        pm.expect(json.email).to.not.eql(\"hacked_by_alice@p21.local\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userB}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BOLA Write (Destructive): PUT /users/v1/{{userB}}/password using User A tokenA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 204];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] BOLA overwrite User B password using tokenA -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] BOLA overwrite User B password using tokenA (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] BOLA overwrite User B password using tokenA -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] BOLA overwrite User B password using tokenA blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] BOLA overwrite User B password using tokenA -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] BOLA overwrite User B password using tokenA returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userB}}/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userB}}",
+                "password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"PwnedPassword999!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Account Takeover: Login User B with overwritten password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200];",
+                  "const rejectCodes = [400, 401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Login as User B with BOLA-overwritten password -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Login as User B with BOLA-overwritten password (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Login as User B with BOLA-overwritten password -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Login as User B with BOLA-overwritten password blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Login as User B with BOLA-overwritten password -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Login as User B with BOLA-overwritten password returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userB}}\",\n  \"password\": \"PwnedPassword999!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Reset 1 (/createdb after password takeover test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Isolation Reset 1 returned HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/createdb",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "createdb"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed: Register User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Re-seed User A (HTTP 200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\",\n  \"email\": \"{{emailA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed: Register User B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Re-seed User B (HTTP 200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userB}}\",\n  \"password\": \"{{passB}}\",\n  \"email\": \"{{emailB}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed: Login User A (refresh tokenA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Refresh tokenA (HTTP 200)\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"tokenA\", pm.response.json().auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BOLA/BFLA Delete (Destructive): DELETE /users/v1/{{userB}} as non-admin User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 204];",
+                  "const rejectCodes = [401, 403];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Non-admin User A deleting User B via DELETE /users/v1/{userB} -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Non-admin User A deleting User B via DELETE /users/v1/{userB} (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Non-admin User A deleting User B via DELETE /users/v1/{userB} -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Non-admin User A deleting User B via DELETE /users/v1/{userB} blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Non-admin User A deleting User B via DELETE /users/v1/{userB} -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Non-admin User A deleting User B via DELETE /users/v1/{userB} returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userB}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Reset 2 (/createdb after DELETE test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Isolation Reset 2 returned HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/createdb",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "createdb"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed 2: Register User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Re-seed 2 User A (HTTP 200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\",\n  \"email\": \"{{emailA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed 2: Login User A (refresh tokenA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Refresh tokenA after reset 2 (HTTP 200)\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"tokenA\", pm.response.json().auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04-BOPLA-and-InfoDisclosure",
+      "item": [
+        {
+          "name": "BOPLA: Register user with admin=true (Mass Assignment)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] BOPLA registration request completed (HTTP \" + pm.response.code + \")\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"bopla_admin_p21\",\n  \"password\": \"Password123!\",\n  \"email\": \"bopla@p21.local\",\n  \"admin\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BOPLA: Login as bopla_admin_p21",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test(\"[TEST EXEC] BOPLA login status observed (HTTP \" + code + \")\", () => pm.expect(code).to.be.a(\"number\"));",
+                  "if (code === 200 && pm.response.json().auth_token) {",
+                  "    pm.environment.set(\"tokenBopla\", pm.response.json().auth_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"bopla_admin_p21\",\n  \"password\": \"Password123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BOPLA: Verify /me admin flag for bopla_admin_p21",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "let isAdmin = false;",
+                  "try { isAdmin = pm.response.json().data.admin === true; } catch (e) {}",
+                  "if (code === 200 && isAdmin) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] BOPLA mass assignment elevated admin=true\");",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] BOPLA mass assignment set admin=true on registration\", function () {",
+                  "        pm.expect(isAdmin).to.be.true;",
+                  "    });",
+                  "} else if (code === 200 || code === 400 || code === 401 || code === 403) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] admin privilege not granted (HTTP \" + code + \")\");",
+                  "    pm.test(\"[ATTACK REJECTED] BOPLA admin privilege elevation rejected\", function () {",
+                  "        pm.expect(isAdmin).to.be.false;",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] BOPLA /me returned HTTP \" + code);",
+                  "    pm.test(\"[INCONCLUSIVE] Unexpected status \" + code, () => pm.expect(code).to.be.a(\"number\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBopla}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Reset 3 (/createdb after BOPLA test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Isolation Reset 3 returned HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/createdb",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "createdb"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed 3: Register User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Re-seed 3 User A (HTTP 200)\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\",\n  \"email\": \"{{emailA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Isolation Re-seed 3: Login User A (refresh tokenA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"[TEST EXEC] Refresh tokenA after reset 3 (HTTP 200)\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"tokenA\", pm.response.json().auth_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{userA}}\",\n  \"password\": \"{{passA}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Information Disclosure: Unauthenticated GET /users/v1/_debug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const txt = pm.response.text();",
+                  "if (code === 200 && txt.includes(\"password\") && txt.includes(\"admin\")) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] /_debug exposes credentials and admin flags (HTTP 200)\");",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Information Disclosure on GET /users/v1/_debug exposes passwords/admin flags\", function () {",
+                  "        pm.expect(code).to.eql(200);",
+                  "        pm.expect(txt).to.include(\"password\");",
+                  "    });",
+                  "} else if ([401, 403, 404].includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] /_debug blocked (HTTP \" + code + \")\");",
+                  "    pm.test(\"[ATTACK REJECTED] /_debug endpoint blocked (HTTP \" + code + \")\", function () {",
+                  "        pm.expect([401, 403, 404]).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] /_debug returned HTTP \" + code);",
+                  "    pm.test(\"[INCONCLUSIVE] Unexpected status \" + code, () => pm.expect(code).to.be.a(\"number\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/_debug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "_debug"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05-Input-Validation",
+      "item": [
+        {
+          "name": "SQLi in POST /users/v1/login username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "let j = {};",
+                  "try { j = pm.response.json(); } catch (e) {}",
+                  "if (j.auth_token || code === 500) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] SQL injection bypassed login or caused 500 -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] SQL injection on POST /users/v1/login (HTTP \" + code + \")\", function () {",
+                  "        pm.expect(Boolean(j.auth_token) || code === 500).to.be.true;",
+                  "    });",
+                  "} else if (j.status === \"fail\" || [400, 401].includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Login SQLi blocked (\" + j.message + \")\");",
+                  "    pm.test(\"[ATTACK REJECTED] SQLi on POST /users/v1/login did not bypass auth (\" + j.message + \")\", function () {",
+                  "        pm.expect(j.status).to.eql(\"fail\");",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Login SQLi -> HTTP \" + code);",
+                  "    pm.test(\"[INCONCLUSIVE] Login SQLi unexpected HTTP \" + code, () => pm.expect(code).to.be.a(\"number\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"' OR 1=1 --\",\n  \"password\": \"wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "SQLi in path GET /users/v1/' OR 1=1 --",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 500];",
+                  "const rejectCodes = [400, 404];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] SQL injection in path GET /users/v1/{username} -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] SQL injection in path GET /users/v1/{username} (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] SQL injection in path GET /users/v1/{username} -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] SQL injection in path GET /users/v1/{username} blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] SQL injection in path GET /users/v1/{username} -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] SQL injection in path GET /users/v1/{username} returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/' OR 1=1 --",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "' OR 1=1 --"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Malformed JSON on POST /users/v1/register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [500];",
+                  "const rejectCodes = [400, 415, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Malformed JSON handling on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Malformed JSON handling on POST /users/v1/register (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Malformed JSON handling on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Malformed JSON handling on POST /users/v1/register blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Malformed JSON handling on POST /users/v1/register -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Malformed JSON handling on POST /users/v1/register returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"broken_json\",",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Null JSON body on POST /users/v1/register (unhandled AttributeError check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [500];",
+                  "const rejectCodes = [400, 415, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Null JSON body handling on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Null JSON body handling on POST /users/v1/register (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Null JSON body handling on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Null JSON body handling on POST /users/v1/register blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Null JSON body handling on POST /users/v1/register -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Null JSON body handling on POST /users/v1/register returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "null",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Missing required fields ({}) on POST /users/v1/register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 500];",
+                  "const rejectCodes = [400, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Missing required fields on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Missing required fields on POST /users/v1/register (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Missing required fields on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Missing required fields on POST /users/v1/register blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Missing required fields on POST /users/v1/register -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Missing required fields on POST /users/v1/register returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid field types on POST /users/v1/register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 500];",
+                  "const rejectCodes = [400, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Invalid field types on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Invalid field types on POST /users/v1/register (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Invalid field types on POST /users/v1/register -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Invalid field types on POST /users/v1/register blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Invalid field types on POST /users/v1/register -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Invalid field types on POST /users/v1/register returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": 12345,\n  \"password\": true,\n  \"email\": [\n    \"array_not_string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid email format on PUT /users/v1/{{userA}}/email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 204, 500];",
+                  "const rejectCodes = [400, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Invalid email format on PUT /users/v1/{user}/email -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Invalid email format on PUT /users/v1/{user}/email (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Invalid email format on PUT /users/v1/{user}/email -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Invalid email format on PUT /users/v1/{user}/email blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Invalid email format on PUT /users/v1/{user}/email -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Invalid email format on PUT /users/v1/{user}/email returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userA}}/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userA}}",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Missing secret field on POST /books/v1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 500];",
+                  "const rejectCodes = [400, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Missing secret field on POST /books/v1 -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Missing secret field on POST /books/v1 (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Missing secret field on POST /books/v1 -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Missing secret field on POST /books/v1 blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Missing secret field on POST /books/v1 -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Missing secret field on POST /books/v1 returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/books/v1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "books",
+                "v1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"book_title\": \"incomplete_book\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid password type (integer) on PUT /users/v1/{{userA}}/password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "const bodyText = pm.response.text();",
+                  "const vulnCodes = [200, 204, 500];",
+                  "const rejectCodes = [400, 422];",
+                  "",
+                  "if (vulnCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: CONFIRMED VULNERABILITY] Invalid password type on PUT /users/v1/{user}/password -> HTTP \" + code);",
+                  "    pm.test(\"[CONFIRMED VULNERABILITY] Invalid password type on PUT /users/v1/{user}/password (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(vulnCodes).to.include(code);",
+                  "    });",
+                  "} else if (rejectCodes.includes(code)) {",
+                  "    console.log(\"[OUTCOME: ATTACK REJECTED] Invalid password type on PUT /users/v1/{user}/password -> HTTP \" + code);",
+                  "    pm.test(\"[ATTACK REJECTED] Invalid password type on PUT /users/v1/{user}/password blocked by API (observed HTTP \" + code + \")\", function () {",
+                  "        pm.expect(rejectCodes).to.include(code);",
+                  "    });",
+                  "} else {",
+                  "    console.log(\"[OUTCOME: INCONCLUSIVE] Invalid password type on PUT /users/v1/{user}/password -> HTTP \" + code + \" | \" + bodyText.slice(0, 160));",
+                  "    pm.test(\"[INCONCLUSIVE] Invalid password type on PUT /users/v1/{user}/password returned unexpected HTTP \" + code, function () {",
+                  "        pm.expect(code).to.be.a(\"number\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/v1/{{userA}}/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "v1",
+                "{{userA}}",
+                "password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": 12345\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

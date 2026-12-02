@@ -1,0 +1,47 @@
+\chapter{Méthodologie de test et réconciliation des comptages}
+
+\section{Séparation exécution vs exploitation dans Postman et Newman}
+La collection \texttt{artifacts/postman/vampi-p21.postman\_collection.json} exécute 44 requêtes HTTP réparties en 5 dossiers : \texttt{01-Setup-Baseline}, \texttt{02-Auth-JWT}, \texttt{03-BOLA-IDOR}, \texttt{04-BOPLA-and-InfoDisclosure} et \texttt{05-Input-Validation}.
+
+Pour ne jamais confondre l'exécution technique d'un test avec la validation d'une mesure de sécurité, chaque assertion \texttt{pm.test} porte un préfixe explicite :
+\begin{itemize}
+  \item \texttt{[TEST EXEC]} (21 assertions) : initialisation, connexions et réinitialisations \texttt{/createdb}.
+  \item \texttt{[CONFIRMED VULNERABILITY]} (8 assertions) : exploitation prouvée par le code HTTP et la persistance en base.
+  \item \texttt{[ATTACK REJECTED]} (15 assertions) : attaque bloquée par un contrôle efficace.
+  \item \texttt{[INCONCLUSIVE]} (0 assertion finale dans Newman) : aucun cas laissé ambigu.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.93\textwidth]{../artifacts/postman/postman-gui-run.png}
+  \caption{Exécution complète dans Postman GUI 12.39.2 (44/44 assertions, 3s 41ms, 20 ms en moyenne)}
+  \label{fig:postman_gui}
+\end{figure}
+
+\section{Réconciliation des métriques entre Postman, Newman et ZAP}
+Le tableau~\ref{tab:reconcile} clarifie les différents ordres de grandeur mesurés durant l'audit, afin d'éviter toute confusion entre requêtes, assertions, alertes brutes et failles distinctes.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Réconciliation exacte des comptages d'exécution et de détection}
+  \label{tab:reconcile}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}l>{\raggedright\arraybackslash}p{0.46\textwidth}@{}}
+    \toprule
+    \textbf{Indicateur mesuré} & \textbf{Valeur} & \textbf{Explication vérifiée} \\
+    \midrule
+    Requêtes HTTP (Postman / Newman) & 44 & 1 itération complète sur les 5 dossiers (0 erreur réseau) \\
+    Assertions \texttt{pm.test} exécutées & 44 & 21 \texttt{[TEST EXEC]}, 8 \texttt{[CONFIRMED VULNERABILITY]}, 15 \texttt{[ATTACK REJECTED]} \\
+    Failles distinctes prouvées par Newman & 6 & 8 assertions couvrent 6 failles (V02 prouvée par \#19+\#20 ; V08 par \#13+\#16) \\
+    Failles confirmées hors Newman & 2 & V01 (boîte blanche \texttt{config.py:13} + forge live) et V07 (ZAP Active Scan + \texttt{app.py:17}) \\
+    Total failles distinctes confirmées & \textbf{8} & V01 à V08 (5 critiques, 2 élevées, 1 moyenne) \\
+    Faille potentielle / suspectée & \textbf{1} & V09 (\gls{ReDoS} potentiel sur \texttt{/email}, non isolé sur requête unitaire horodatée) \\
+    Événements bruts API ZAP (\texttt{core/view/alerts}) & 171 & Alertes par message avant déduplication (inclut 107 événements \texttt{User Agent Fuzzer}) \\
+    Instances dédupliquées (\texttt{zap-report.json}) & 34 & Regroupées par couple (type d'alerte, URL/méthode/paramètre) \\
+    Types d'alertes distincts dans ZAP & 13 & 1 High (HTML Werkzeug 500), 3 Medium, 4 Low, 5 Informational \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Tests ciblés dans OWASP ZAP 2.17.1 et boîte blanche}
+Dans OWASP ZAP, trois flux dédiés ont complété l'import OpenAPI : (1) des sondes boîte noire \gls{JWT} via \texttt{core/action/sendRequest}, (2) des rejeux \gls{BOLA} à deux comptes (\texttt{alice\_zap} contre \texttt{bob\_zap}) avec réinitialisations \texttt{/createdb}, et (3) un Active Scan authentifié par règle \texttt{Replacer} (47,3~s sur 22 URLs) complété par des requêtes manuelles de validation de schémas JSON. La robustesse du secret \gls{JWT} a été vérifiée séparément en boîte blanche dans le code source (\texttt{lab/vampi-src/config.py}) avant tout test de forge live.

@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projet P21 — Audit de sécurité d'une API vulnérable : VAmPI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+    <style>
+        /* ===========================================
+           1. VIEWPORT BASE (MANDATORY 1920x1080 STAGE)
+           =========================================== */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #181a22);
+        }
+
+        .deck-viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #181a22);
+        }
+
+        .deck-stage {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            transform-origin: 0 0;
+            background: var(--paper, #F0EBDE);
+        }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            display: block;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            background: var(--paper, #F0EBDE);
+            transition: opacity 0.28s ease;
+        }
+
+        .slide.active,
+        .slide.visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        img,
+        video,
+        canvas,
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .deck-controls {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        @media print {
+            @page {
+                size: 1920px 1080px;
+                margin: 0;
+            }
+
+            html,
+            body {
+                width: 1920px;
+                height: auto;
+                overflow: visible;
+                background: #F0EBDE;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+
+            .deck-viewport {
+                position: static;
+                overflow: visible;
+                background: #F0EBDE;
+            }
+
+            .deck-stage {
+                position: static;
+                width: auto;
+                height: auto;
+                transform: none !important;
+                background: none;
+            }
+
+            .slide {
+                position: relative;
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                width: 1920px;
+                height: 1080px;
+                break-after: page;
+                page-break-after: always;
+            }
+
+            .slide:last-child {
+                break-after: auto;
+                page-break-after: auto;
+            }
+
+            .deck-controls,
+            .edit-hotzone,
+            .edit-toggle,
+            .notes-drawer,
+            .progress-bar {
+                display: none !important;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+        }
+
+        /* ===========================================
+           2. COBALT GRID DESIGN TOKENS
+           =========================================== */
+        :root {
+            --stage-bg: #171922;
+            --paper: #F0EBDE;
+            --paper-2: #E6E0CE;
+            --ink: #1F2BE0;
+            --ink-soft: #5560E5;
+            --grid: rgba(31, 43, 224, 0.095);
+            --ink-faint: rgba(31, 43, 224, 0.20);
+            --font-display: 'Newsreader', Georgia, serif;
+            --font-body: 'Hanken Grotesk', sans-serif;
+            --font-mono: 'DM Mono', ui-monospace, monospace;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0 !important;
+        }
+
+        /* ===========================================
+           3. PERMANENT GRAPH-PAPER GRID & CHROME FRAME
+           =========================================== */
+        .deck-stage::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(to right, rgba(31, 43, 224, 0.095) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(31, 43, 224, 0.095) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .slide {
+            background: transparent;
+            color: var(--ink);
+            font-family: var(--font-body);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hairline-top {
+            position: absolute;
+            top: 32px;
+            left: 72px;
+            right: 72px;
+            height: 1.5px;
+            background: var(--ink);
+            z-index: 4;
+        }
+
+        .hairline-bot {
+            position: absolute;
+            bottom: 32px;
+            left: 72px;
+            right: 72px;
+            height: 1.5px;
+            background: var(--ink);
+            z-index: 4;
+        }
+
+        .nav-hint {
+            position: absolute;
+            left: 72px;
+            bottom: 50px;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink);
+            opacity: 0.42;
+            z-index: 5;
+        }
+
+        .pagenum {
+            position: absolute;
+            right: 72px;
+            bottom: 50px;
+            font-family: var(--font-mono);
+            font-size: 15px;
+            letter-spacing: 0.06em;
+            color: var(--ink);
+            z-index: 5;
+        }
+
+        .frame {
+            position: absolute;
+            top: 70px;
+            left: 72px;
+            right: 72px;
+            bottom: 88px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===========================================
+           4. TYPOGRAPHY & REUSABLE STRUCTURAL BLOCKS
+           =========================================== */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-bottom: 16px;
+            border-bottom: 1.5px solid var(--ink);
+            margin-bottom: 26px;
+            flex-shrink: 0;
+        }
+
+        .topbar-left {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .micro {
+            font-family: var(--font-body);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+
+        .micro-soft {
+            font-family: var(--font-body);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+
+        .mono-tag {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            letter-spacing: 0.05em;
+            color: var(--ink);
+        }
+
+        h2.headline {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: 54px;
+            line-height: 0.98;
+            letter-spacing: -0.008em;
+            color: var(--ink);
+        }
+
+        .subtitle-bar {
+            font-family: var(--font-body);
+            font-size: 21px;
+            line-height: 1.4;
+            color: var(--ink);
+            opacity: 0.86;
+            margin-bottom: 24px;
+            flex-shrink: 0;
+        }
+
+        .row-headline {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: 31px;
+            line-height: 1.08;
+            color: var(--ink);
+        }
+
+        .body-txt {
+            font-family: var(--font-body);
+            font-weight: 400;
+            font-size: 20px;
+            line-height: 1.45;
+            color: var(--ink);
+        }
+
+        .tag-solid {
+            display: inline-block;
+            background: var(--ink);
+            color: var(--paper);
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 11px;
+        }
+
+        .tag-outline {
+            display: inline-block;
+            border: 1.5px solid var(--ink);
+            color: var(--ink);
+            background: var(--paper);
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+        }
+
+        .tag-dim {
+            display: inline-block;
+            border: 1px dashed var(--ink);
+            color: var(--ink);
+            opacity: 0.8;
+            background: var(--paper);
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+        }
+
+        .invert-block {
+            background: var(--ink) !important;
+            color: var(--paper) !important;
+        }
+        .invert-block * { color: var(--paper) !important; }
+        .invert-block .tag-outline {
+            background: transparent !important;
+            border-color: var(--paper) !important;
+            color: var(--paper) !important;
+        }
+
+        .shot-frame {
+            border: 1.5px solid var(--ink);
+            width: auto;
+            max-width: 100%;
+            margin: 0 auto;
+            height: auto;
+            display: block;
+        }
+
+        .qr-block {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 2px;
+            width: 74px;
+            height: 74px;
+            padding: 5px;
+            background: var(--paper);
+            box-shadow: 0 0 0 2px var(--paper);
+        }
+        .qr-block span { background: transparent; }
+        .qr-block span.on { background: var(--ink); }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.6s var(--ease-out-expo), transform 0.6s var(--ease-out-expo);
+        }
+        .slide.visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .d1 { transition-delay: 0.05s; }
+        .d2 { transition-delay: 0.12s; }
+        .d3 { transition-delay: 0.19s; }
+        .d4 { transition-delay: 0.26s; }
+        .d5 { transition-delay: 0.33s; }
+
+        /* ===========================================
+           5. SLIDE-SPECIFIC COMPOSITIONS
+           =========================================== */
+        /* Slide 1 Cover */
+        .s1-top {
+            display: flex;
+            justify-content: space-between;
+            padding-bottom: 16px;
+            border-bottom: 1.5px solid var(--ink);
+        }
+        .s1-main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 220px;
+            align-items: center;
+            gap: 44px;
+        }
+        .s1-hero-title {
+            font-family: var(--font-display);
+            font-weight: 400;
+            font-size: 122px;
+            line-height: 0.94;
+            letter-spacing: -0.025em;
+            margin: 18px 0 26px;
+        }
+        .s1-hero-title em { font-style: italic; }
+        .s1-desc {
+            font-size: 25px;
+            line-height: 1.44;
+            max-width: 1180px;
+            margin-bottom: 34px;
+        }
+        .s1-strip {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1fr;
+            border-top: 1.5px solid var(--ink);
+            border-bottom: 1.5px solid var(--ink);
+            background: rgba(230, 224, 206, 0.55);
+        }
+        .s1-cell {
+            padding: 20px 22px;
+            border-right: 1px solid var(--ink-faint);
+        }
+        .s1-cell:last-child { border-right: none; }
+        .s1-val {
+            font-family: var(--font-display);
+            font-size: 36px;
+            line-height: 1.12;
+            margin-top: 8px;
+        }
+
+        /* Slide 2 Docker Install + Axes */
+        .s2-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 0.92fr 1.08fr;
+            gap: 40px;
+            align-items: stretch;
+        }
+        .axes-list {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .axe-row {
+            padding: 22px 0;
+            border-bottom: 1px solid var(--ink-faint);
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            gap: 18px;
+        }
+        .axe-row:first-child { border-top: 1.5px solid var(--ink); }
+        .axe-num { font-family: var(--font-display); font-size: 46px; line-height: 0.9; }
+        .docker-proofs {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+        }
+        .proof-box {
+            border: 1.5px solid var(--ink);
+            background: rgba(240, 235, 222, 0.92);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Slide 3 Architecture + Methodo */
+        .arch-board {
+            display: grid;
+            grid-template-columns: 420px 70px 440px 70px 1fr;
+            align-items: center;
+            margin-bottom: 24px;
+            flex: 1;
+        }
+        .arch-col-stack { display: flex; flex-direction: column; gap: 20px; }
+        .arch-node { padding: 22px 24px; border: 1.5px solid var(--ink); background: rgba(240,235,222,0.92); }
+        .arch-center { padding: 34px 28px; border: 1.5px solid var(--ink); }
+        .arch-arrow { display: flex; flex-direction: column; align-items: center; gap: 68px; font-family: var(--font-mono); font-size: 26px; }
+        .roles-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border: 1.5px solid var(--ink);
+            background: rgba(230,224,206,0.7);
+        }
+        .role-cell { padding: 18px 22px; border-right: 1px solid var(--ink-faint); }
+        .role-cell:last-child { border-right: none; }
+
+        /* Slide 4 Auth JWT with real capture */
+        .fam-split {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 0.95fr 1.05fr;
+            gap: 38px;
+            align-items: stretch;
+        }
+        .lane-col { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+        .lane-card { border: 1.5px solid var(--ink); background: rgba(240,235,222,0.9); padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; }
+        .cap-col {
+            border: 1.5px solid var(--ink);
+            background: rgba(240,235,222,0.92);
+            padding: 22px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        /* Slide 5 BOLA */
+        .bola-flow {
+            display: grid;
+            grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr;
+            align-items: stretch;
+            margin-bottom: 24px;
+        }
+        .bola-step { border: 1.5px solid var(--ink); background: rgba(240,235,222,0.9); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .bola-conn { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 24px; }
+        .bola-bottom { flex: 1; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px; }
+
+        /* Slide 6 BOPLA vs _debug */
+        .dual-split { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+        .split-card { border: 1.5px solid var(--ink); background: rgba(240,235,222,0.9); padding: 34px 36px; display: flex; flex-direction: column; justify-content: space-between; }
+        .http-trace { border-left: 3px solid var(--ink); background: rgba(230,224,206,0.68); padding: 18px 22px; font-family: var(--font-mono); font-size: 18px; line-height: 1.52; }
+
+        /* Slide 8 Dashboard */
+        .dash-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 42px; }
+        .dash-col { display: flex; flex-direction: column; gap: 22px; }
+        .chart-panel { flex: 1; border: 1.5px solid var(--ink); background: rgba(240,235,222,0.92); padding: 22px 26px; display: flex; flex-direction: column; justify-content: space-between; }
+        .pixel-chart { display: flex; align-items: flex-end; justify-content: space-around; height: 165px; padding: 10px 14px 0; border-bottom: 1.5px solid var(--ink); }
+        .p-col-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 110px; }
+        .p-stack { display: flex; flex-direction: column-reverse; gap: 3px; width: 56px; }
+        .p-cell { height: 13px; background: rgba(31, 43, 224, 0.12); }
+        .p-cell.on { background: var(--ink); }
+        .p-val { font-family: var(--font-display); font-size: 30px; line-height: 1; }
+        .p-lbls { display: flex; justify-content: space-around; padding-top: 10px; font-family: var(--font-mono); font-size: 14px; text-align: center; }
+        .p-lbls span { width: 125px; }
+        .proof-card { flex: 1; border: 1.5px solid var(--ink); background: rgba(240,235,222,0.92); padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
+        .proof-img-wrap { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; max-height: 248px; }
+        .proof-img-wrap img { width: auto; max-width: 100%; height: 100%; object-fit: contain; border: 1.5px solid var(--ink); }
+
+        /* Slide 9 CID Fault Table (mandatory 4 columns) */
+        .cid-table { flex: 1; display: flex; flex-direction: column; }
+        .cid-head,
+        .cid-row {
+            display: grid;
+            grid-template-columns: 440px 410px 160px 1fr;
+            gap: 24px;
+            align-items: center;
+        }
+        .cid-head {
+            padding: 13px 12px;
+            border-bottom: 1.5px solid var(--ink);
+            background: rgba(230, 224, 206, 0.55);
+        }
+        .cid-row {
+            flex: 1;
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--ink-faint);
+            background: rgba(240, 235, 222, 0.72);
+        }
+
+        /* Slide 10 ZAP vs Manual */
+        .comp-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 20px; }
+        .comp-col { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 26px 8px; display: flex; flex-direction: column; gap: 20px; }
+        .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+        .bullet-list li { padding-left: 26px; position: relative; font-size: 20px; line-height: 1.44; }
+        .bullet-list li::before { content: "→"; position: absolute; left: 0; font-family: var(--font-mono); }
+        .demo-bar { padding: 20px 28px; display: flex; justify-content: space-between; align-items: center; gap: 28px; }
+
+        /* Slide 11 Conclusion & Remediation */
+        .manifesto-sm { font-family: var(--font-display); font-style: italic; font-size: 46px; line-height: 1.14; padding-bottom: 22px; border-bottom: 1.5px solid var(--ink); margin-bottom: 24px; }
+        .manifesto-sm .roman { font-style: normal; }
+        .rem-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .rem-card { border: 1.5px solid var(--ink); background: rgba(240,235,222,0.9); padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+
+        /* Slide 12 AI Annex */
+        .annex-layout { flex: 1; display: grid; grid-template-columns: 170px 1fr; gap: 44px; align-items: center; }
+        .ai-table { display: flex; flex-direction: column; height: 100%; justify-content: space-between; }
+        .ai-head,
+        .ai-row { display: grid; grid-template-columns: 95px 1fr 1fr; gap: 24px; align-items: center; }
+        .ai-head { padding: 12px 10px; border-bottom: 1.5px solid var(--ink); }
+        .ai-row { flex: 1; padding: 16px 10px; border-bottom: 1px solid var(--ink-faint); background: rgba(240,235,222,0.75); }
+
+        /* ===========================================
+           6. PROGRESS BAR, INLINE EDITING & NOTES DRAWER
+           =========================================== */
+        .progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: #1F2BE0; z-index: 10002; transition: width 0.25s ease; }
+        .edit-hotzone { position: fixed; top: 0; left: 0; width: 64px; height: 64px; z-index: 10000; cursor: pointer; }
+        .edit-toggle { position: fixed; top: 14px; left: 16px; background: #1F2BE0; color: #F0EBDE; border: 1.5px solid #F0EBDE; padding: 7px 12px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 10001; }
+        .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+        .edit-mode [data-editable] { outline: 1px dashed rgba(31, 43, 224, 0.55); cursor: text; }
+        .notes-drawer { position: fixed; right: 24px; bottom: 24px; width: 470px; max-height: 270px; overflow-y: auto; background: #1F2BE0; color: #F0EBDE; padding: 18px 22px; font-family: var(--font-body); font-size: 15px; line-height: 1.5; z-index: 10001; display: none; }
+        .notes-drawer.open { display: block; }
+        .notes-drawer-hdr { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.78; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="edit-hotzone" title="Mode édition (E)"></div>
+    <button class="edit-toggle" id="editToggle" title="Activer l'édition (E)">Éditer [E]</button>
+
+    <aside class="notes-drawer" id="notesDrawer" aria-live="polite">
+        <div class="notes-drawer-hdr">Notes présentateur — Touche [N] pour masquer</div>
+        <div id="notesBody"></div>
+    </aside>
+
+    <div class="deck-viewport">
+        <main class="deck-stage" id="deckStage">
+
+            <!-- SLIDE 01 : COUVERTURE & ÉQUIPE (3 ÉTUDIANTS) -->
+            <section class="slide active visible" data-note="[Orateur 1 — Med Aziz Tabakh] Bonjour. Voici l'audit de sécurité réalisé dans le cadre du projet P21 sur l'API REST vulnérable VAmPI, avec Wissal Jaafer et Ikbel Matmati. Nous présenterons pendant 10 minutes le laboratoire Docker, les trois familles de failles avec preuves et démonstration en direct, le tableau CID, la comparaison ZAP/Postman et l'annexe IA.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">01 / 12</div>
+
+                <div class="frame">
+                    <header class="s1-top">
+                        <span class="mono-tag">PROJET P21 — SÉCURITÉ D’UNE API VULNÉRABLE</span>
+                        <span class="mono-tag">10 MIN EXPOSÉ + DÉMO &nbsp;|&nbsp; 5 MIN QUESTIONS</span>
+                        <span class="mono-tag">2 DÉCEMBRE 2026</span>
+                    </header>
+
+                    <div class="s1-main">
+                        <div>
+                            <div class="micro-soft reveal d1">[01] Évaluation locale Docker &nbsp;/&nbsp; OWASP API Security Top 10 (2023)</div>
+                            <h1 class="s1-hero-title reveal d2" data-editable>Audit d’une API<br>vulnérable : <em>VAmPI</em></h1>
+                            <p class="s1-desc reveal d3" data-editable>Installation locale sous Docker, exploration OpenAPI 3.0.1 assistée par IA, batterie de 44 requêtes Postman/Newman et scan actif OWASP ZAP 2.17.1.</p>
+
+                            <div class="s1-strip reveal d4">
+                                <div class="s1-cell">
+                                    <div class="micro-soft">Groupe P21 (3 étudiants)</div>
+                                    <div class="s1-val" style="font-size:26px;font-family:var(--font-body);font-weight:500;" data-editable>Med Aziz Tabakh<br>Wissal Jaafer • Ikbel Matmati</div>
+                                </div>
+                                <div class="s1-cell">
+                                    <div class="micro-soft">Cible &amp; Surface</div>
+                                    <div class="s1-val">14 routes</div>
+                                </div>
+                                <div class="s1-cell">
+                                    <div class="micro-soft">Postman &amp; ZAP</div>
+                                    <div class="s1-val">44 tests / 34 ZAP</div>
+                                </div>
+                                <div class="s1-cell">
+                                    <div class="micro-soft">Failles établies</div>
+                                    <div class="s1-val">8 + 1 pot.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="reveal d3" style="display:flex;flex-direction:column;align-items:flex-end;gap:24px;" aria-hidden="true">
+                            <div class="qr-block">
+                                <span class="on"></span><span class="on"></span><span class="on"></span><span></span><span class="on"></span><span></span><span class="on"></span><span class="on"></span>
+                                <span class="on"></span><span></span><span class="on"></span><span></span><span></span><span class="on"></span><span></span><span class="on"></span>
+                                <span class="on"></span><span class="on"></span><span class="on"></span><span></span><span class="on"></span><span class="on"></span><span></span><span class="on"></span>
+                                <span></span><span></span><span></span><span class="on"></span><span></span><span></span><span class="on"></span><span></span>
+                                <span class="on"></span><span></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span class="on"></span><span></span>
+                                <span></span><span class="on"></span><span></span><span class="on"></span><span></span><span class="on"></span><span></span><span class="on"></span>
+                                <span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span class="on"></span><span class="on"></span><span class="on"></span>
+                                <span class="on"></span><span></span><span class="on"></span><span></span><span class="on"></span><span></span><span></span><span class="on"></span>
+                            </div>
+                            <svg width="150" height="450" viewBox="0 0 150 450" fill="#1F2BE0">
+                                <rect x="120" y="0" width="30" height="30"/>
+                                <rect x="90" y="34" width="30" height="30"/><rect x="120" y="34" width="30" height="30"/>
+                                <rect x="60" y="68" width="30" height="30"/><rect x="90" y="68" width="30" height="30"/>
+                                <rect x="30" y="106" width="30" height="30"/><rect x="60" y="106" width="30" height="30"/><rect x="120" y="106" width="30" height="30"/>
+                                <rect x="90" y="144" width="30" height="30"/><rect x="120" y="144" width="30" height="30"/>
+                                <rect x="60" y="182" width="30" height="30"/>
+                                <rect x="30" y="220" width="30" height="30"/><rect x="90" y="220" width="30" height="30"/>
+                                <rect x="120" y="258" width="30" height="30"/>
+                                <rect x="60" y="296" width="30" height="30"/><rect x="90" y="296" width="30" height="30"/>
+                                <rect x="120" y="334" width="30" height="30"/>
+                                <rect x="90" y="372" width="30" height="30"/>
+                                <rect x="120" y="410" width="30" height="30"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 02 : OBJECTIF + CAPTURE OBLIGATOIRE API INSTALLÉE (§1) -->
+            <section class="slide" data-note="[Med Aziz Tabakh] Voici la preuve de l'API installée en local sur notre machine : le conteneur Docker erev0s/vampi:latest écoute exclusivement sur 127.0.0.1:5000, répond en HTTP 200 avec le drapeau vulnerable=1, et expose son contrat OpenAPI sur /openapi.json et Swagger /ui/. À partir de cette documentation, l'IA nous a aidés à structurer nos 4 axes de tests.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">02 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Étape 1 &amp; 2 — Déploiement local &amp; Documentation OpenAPI</span>
+                            <h2 class="headline" data-editable>API VAmPI installée sous Docker et surface ciblée</h2>
+                        </div>
+                        <span class="mono-tag">127.0.0.1:5000 • HTTP 200 OK</span>
+                    </div>
+
+                    <div class="s2-grid">
+                        <div class="axes-list reveal d1">
+                            <div class="axe-row">
+                                <div class="axe-num">01</div>
+                                <div>
+                                    <div class="row-headline">Authentification JWT</div>
+                                    <p class="body-txt" style="margin-top:6px;">Tester l'absence de jeton, alg=none, payload altéré et secret serveur (config.py).</p>
+                                </div>
+                            </div>
+                            <div class="axe-row">
+                                <div class="axe-num">02</div>
+                                <div>
+                                    <div class="row-headline">Contrôle d’accès BOLA / IDOR</div>
+                                    <p class="body-txt" style="margin-top:6px;">Accès croisé Alice sur les livres privés et mots de passe de Bob.</p>
+                                </div>
+                            </div>
+                            <div class="axe-row">
+                                <div class="axe-num">03</div>
+                                <div>
+                                    <div class="row-headline">BOPLA &amp; Exposition</div>
+                                    <p class="body-txt" style="margin-top:6px;">Élévation admin: true à l'inscription et fuite publique sur /_debug.</p>
+                                </div>
+                            </div>
+                            <div class="axe-row">
+                                <div class="axe-num">04</div>
+                                <div>
+                                    <div class="row-headline">Validation des entrées</div>
+                                    <p class="body-txt" style="margin-top:6px;">Injection SQL, schémas JSON malformés, types invalides et ReDoS potentiel.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="docker-proofs reveal d2">
+                            <div class="proof-box">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <span class="tag-solid">Capture 1 — Docker &amp; curl /</span>
+                                    <span class="mono-tag">vampi-p21 Up • HTTP 200 vulnerable=1</span>
+                                </div>
+                                <img src="presentation-p21-final-assets/vampi-docker-terminal.png" alt="Terminal Docker et réponse HTTP 200 VAmPI" class="shot-frame" style="height:245px;object-fit:contain;">
+                            </div>
+                            <div class="proof-box">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <span class="tag-outline">Capture 2 — Swagger UI (/ui/)</span>
+                                    <span class="mono-tag">/openapi.json • 12 chemins • 14 opérations</span>
+                                </div>
+                                <img src="presentation-p21-final-assets/vampi-swagger-ui.png" alt="Interface Swagger UI de VAmPI en local" class="shot-frame" style="height:245px;object-fit:contain;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 03 : ARCHITECTURE ISOLÉE & RÉPARTITION ÉQUIPE (10 MIN + DÉMO) -->
+            <section class="slide" data-note="[Med Aziz Tabakh] Sur le plan éthique, tous nos tests sont restés confinés au conteneur Docker local 127.0.0.1:5000. Nous avons vérifié l'endpoint /createdb dans main.py:6-12 pour réinitialiser la base SQLite après chaque scénario destructif. En bas figure la répartition de parole pour notre soutenance de 10 minutes avec démonstration en direct.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">03 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Isolation éthique &amp; Organisation</span>
+                            <h2 class="headline" data-editable>Architecture du banc d’essai et rôles du groupe</h2>
+                        </div>
+                        <span class="mono-tag">DOCKER 29.10.1 &nbsp;•&nbsp; COMPOSE 5.8.1</span>
+                    </div>
+
+                    <div class="arch-board reveal d1">
+                        <div class="arch-col-stack">
+                            <div class="arch-node">
+                                <span class="tag-solid" style="margin-bottom:10px;">Postman 12.39 + Newman 6.1</span>
+                                <div class="row-headline">44 requêtes typées</div>
+                                <p class="body-txt" style="margin-top:6px;">Tests multi-comptes et assertions [CONFIRMED] / [REJECTED].</p>
+                            </div>
+                            <div class="arch-node">
+                                <span class="tag-outline" style="margin-bottom:10px;">OWASP ZAP 2.17.1</span>
+                                <div class="row-headline">Démon API REST</div>
+                                <p class="body-txt" style="margin-top:6px;">Active Scan (22 URLs, /createdb exclu) et requêtes manuelles.</p>
+                            </div>
+                        </div>
+
+                        <div class="arch-arrow"><span>→</span><span>→</span></div>
+
+                        <div class="arch-center invert-block">
+                            <div class="micro" style="margin-bottom:12px;">Conteneur local jetable</div>
+                            <div class="row-headline" style="font-size:40px;margin-bottom:12px;">VAmPI REST API</div>
+                            <div class="mono-tag" style="margin-bottom:14px;">127.0.0.1:5000 &nbsp;•&nbsp; Flask + SQLite</div>
+                            <p class="body-txt">Aucun test hors machine locale (règle éthique respectée).</p>
+                        </div>
+
+                        <div class="arch-arrow"><span>→</span></div>
+
+                        <div class="arch-col-stack">
+                            <div class="arch-node">
+                                <div class="micro-soft" style="margin-bottom:8px;">Isolation /createdb</div>
+                                <p class="body-txt">main.py:6-12 réinitialise les 3 comptes initiaux uniquement après archivage des preuves.</p>
+                            </div>
+                            <div class="arch-node">
+                                <div class="micro-soft" style="margin-bottom:8px;">Code source inspecté</div>
+                                <p class="body-txt">Vérification boîte blanche dans config.py, users.py et models/.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="roles-strip reveal d2">
+                        <div class="role-cell">
+                            <div class="micro-soft">1. Med Aziz Tabakh (~3 min)</div>
+                            <p class="body-txt" style="margin-top:6px;">Labo Docker, documentation OpenAPI IA, authentification JWT et démo live.</p>
+                        </div>
+                        <div class="role-cell">
+                            <div class="micro-soft">2. Wissal Jaafer (~3,5 min)</div>
+                            <p class="body-txt" style="margin-top:6px;">Failles BOLA/IDOR, BOPLA admin, exposition /_debug et validation des entrées.</p>
+                        </div>
+                        <div class="role-cell">
+                            <div class="micro-soft">3. Ikbel Matmati (~3,5 min)</div>
+                            <p class="body-txt" style="margin-top:6px;">Tableau des failles CID, comparaison ZAP vs Postman et plan de correction P0/P1.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 04 : FAMILLE 1 — AUTHENTIFICATION JWT (AVEC CAPTURE) -->
+            <section class="slide" data-note="[Med Aziz Tabakh] Première famille : l'authentification JWT. En boîte noire dans Postman, l'API rejette bien en HTTP 401 les requêtes sans jeton, avec alg=none ou charge utile altérée, car PyJWT impose HS256. Mais l'inspection du fichier config.py révèle une clé secrète codée en dur : 'random'. En forgeant un jeton admin avec cette clé, on obtient les droits administrateur complets (V01).">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">04 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Famille 1 (§3) — Authentification par jeton</span>
+                            <h2 class="headline" data-editable>JWT : la signature tient, la clé secrète casse</h2>
+                        </div>
+                        <span class="mono-tag">API2:2023 BROKEN AUTHENTICATION • V01</span>
+                    </div>
+
+                    <div class="fam-split">
+                        <div class="lane-col reveal d1">
+                            <div class="lane-card">
+                                <div style="display:flex;justify-content:space-between;"><span class="micro-soft">01 Nominal</span><span class="tag-outline">HTTP 200 OK</span></div>
+                                <div class="row-headline">Jeton valide (tokenA)</div>
+                                <p class="body-txt">GET /me retourne le profil d'Alice avec {"admin": false}.</p>
+                            </div>
+                            <div class="lane-card">
+                                <div style="display:flex;justify-content:space-between;"><span class="micro-soft">02 Boîte noire Postman</span><span class="tag-outline">HTTP 401 Rejeté</span></div>
+                                <div class="row-headline">Absent, alg=none, altéré</div>
+                                <p class="body-txt">PyJWT impose algorithms=["HS256"] (user_model.py:48) et bloque ces sondes.</p>
+                            </div>
+                            <div class="lane-card invert-block">
+                                <div style="display:flex;justify-content:space-between;"><span class="micro">03 Boîte blanche + Forge</span><span class="tag-outline">HTTP 200 Admin !</span></div>
+                                <div class="row-headline">Clé 'random' (config.py:13)</div>
+                                <p class="body-txt">Signature locale avec b"random" et sub="admin" -> DELETE /users/v1/name2 réussi.</p>
+                            </div>
+                        </div>
+
+                        <div class="cap-col reveal d2">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span class="tag-solid">Capture — Famille Authentification JWT</span>
+                                <span class="mono-tag">02-Auth-JWT (#08–#12 + V01)</span>
+                            </div>
+                            <img src="presentation-p21-final-assets/proof-family-auth.png" alt="Preuves authentification JWT Postman Newman" class="shot-frame" style="background:#0d1322;">
+                            <p class="mono-tag">Note : un test HTTP ne prouve pas un secret faible ; V01 est établie dans config.py:13 puis forgée en direct.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 05 : FAMILLE 2 — BOLA / IDOR (AVEC CAPTURE) -->
+            <section class="slide" data-note="[Wissal Jaafer] Deuxième famille : BOLA/IDOR. Alice se connecte avec son propre jeton valide, puis cible Bob dans l'URL : elle lit le secret privé bobSecretBook en HTTP 200 et écrase le mot de passe de Bob en HTTP 204 avant de se connecter à sa place. La capture confirme ces deux exploitations (V02 et V03), tandis que PUT /email et DELETE par un non-admin ont résisté.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">05 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Famille 2 (§3) — Accès aux données d’un tiers</span>
+                            <h2 class="headline" data-editable>BOLA / IDOR : Alice lit et contrôle le compte de Bob</h2>
+                        </div>
+                        <span class="mono-tag">API1:2023 BOLA &nbsp;•&nbsp; V02 &amp; V03</span>
+                    </div>
+
+                    <div class="bola-flow reveal d1">
+                        <div class="bola-step">
+                            <span class="tag-outline">1. Connexion</span>
+                            <div class="row-headline">Session Alice</div>
+                            <p class="body-txt">Jeton standard tokenA valide.</p>
+                        </div>
+                        <div class="bola-conn">→</div>
+                        <div class="bola-step">
+                            <span class="tag-outline">2. Ciblage URL</span>
+                            <div class="row-headline">Ressource Bob</div>
+                            <p class="mono-tag">/books/v1/bobSecretBook<br>.../bob_p21/password</p>
+                        </div>
+                        <div class="bola-conn">→</div>
+                        <div class="bola-step invert-block">
+                            <span class="tag-outline">3. Contrôle absent</span>
+                            <div class="row-headline">Filtre sans sub</div>
+                            <p class="body-txt">Oubli de comparer resp['sub'] au propriétaire.</p>
+                        </div>
+                        <div class="bola-conn">→</div>
+                        <div class="bola-step invert-block">
+                            <span class="tag-outline">4. Impact CID</span>
+                            <div class="row-headline">Prise de contrôle</div>
+                            <p class="body-txt">Secret lu (200) et mot de passe écrasé (204).</p>
+                        </div>
+                    </div>
+
+                    <div class="bola-bottom reveal d2">
+                        <div class="proof-box">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span class="tag-solid">Capture — Famille BOLA / IDOR</span>
+                                <span class="mono-tag">03-BOLA-IDOR (#15–#25)</span>
+                            </div>
+                            <img src="presentation-p21-final-assets/proof-family-bola.png" alt="Preuves BOLA IDOR Postman Newman" class="shot-frame" style="height:295px;object-fit:contain;">
+                        </div>
+
+                        <div class="proof-box" style="justify-content:space-between;padding:24px 26px;">
+                            <div>
+                                <div class="micro" style="margin-bottom:14px;">Contrôles qui ont résisté</div>
+                                <ul class="bullet-list">
+                                    <li><strong>PUT .../bob_p21/email</strong> répond 204 mais lit resp['sub'] : l'email de Bob reste intact (bob@p21.local).</li>
+                                    <li><strong>DELETE /users/v1/bob_p21</strong> par Alice non-admin : rejeté en HTTP 401.</li>
+                                </ul>
+                            </div>
+                            <div class="mono-tag">Code fautif : books.py:51 • users.py:187</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 06 : BOPLA (V04) & EXPOSITION /_DEBUG (V05) -->
+            <section class="slide" data-note="[Wissal Jaafer] En complément, l'audit a isolé deux autres failles critiques. D'abord le BOPLA sur /register : en ajoutant admin: true dans le JSON d'inscription, le serveur crée un administrateur. Ensuite /users/v1/_debug reste public sans authentification et renvoie tous les mots de passe stockés en clair.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">06 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Extension autorisation &amp; exposition</span>
+                            <h2 class="headline" data-editable>BOPLA (V04) et fuite publique sur /_debug (V05)</h2>
+                        </div>
+                        <span class="mono-tag">API3:2023 BOPLA &nbsp;|&nbsp; API8:2023 MISCONFIG</span>
+                    </div>
+
+                    <p class="subtitle-bar reveal d1" data-editable>Deux failles critiques distinctes : modification de privilège côté client lors de l’inscription et divulgation de la table utilisateurs en clair.</p>
+
+                    <div class="dual-split">
+                        <article class="split-card reveal d2">
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                                    <span class="tag-solid">V04 — API3:2023 BOPLA</span>
+                                    <span class="mono-tag">CRITIQUE • CID : C, I, D</span>
+                                </div>
+                                <div class="row-headline" style="font-size:38px;margin-bottom:16px;">Élévation admin: true</div>
+                                <p class="body-txt" style="margin-bottom:22px;">json_schemas.py autorise les champs non déclarés et users.py:60 persiste la propriété admin fournie par le client.</p>
+                                <div class="http-trace">
+                                    1. POST /users/v1/register {"admin": true}<br>
+                                    &nbsp;&nbsp;&nbsp;→ HTTP 200 "Successfully registered"<br><br>
+                                    2. GET /me (jeton bopla_admin_p21)<br>
+                                    &nbsp;&nbsp;&nbsp;→ HTTP 200 {"data": {"admin": true}}
+                                </div>
+                            </div>
+                            <div class="mono-tag" style="padding-top:16px;border-top:1px solid var(--ink-faint);">Newman #29–#31 &nbsp;|&nbsp; Suivi d'un reset /createdb isolé</div>
+                        </article>
+
+                        <article class="split-card reveal d3">
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                                    <span class="tag-solid">V05 — API8:2023 MISCONFIG</span>
+                                    <span class="mono-tag">CRITIQUE • CID : C</span>
+                                </div>
+                                <div class="row-headline" style="font-size:38px;margin-bottom:16px;">Endpoint public /users/v1/_debug</div>
+                                <p class="body-txt" style="margin-bottom:22px;">Route de débogage accessible sans jeton divulguant emails, rôles admin et mots de passe non hachés (CWE-200 / CWE-256).</p>
+                                <div class="http-trace invert-block" style="border-left:none;">
+                                    1. GET /users/v1/_debug (aucun jeton)<br>
+                                    &nbsp;&nbsp;&nbsp;→ HTTP 200 OK<br><br>
+                                    2. Réponse JSON en clair :<br>
+                                    &nbsp;&nbsp;&nbsp;{"username": "name1", "password": "pass1", "admin": false}
+                                </div>
+                            </div>
+                            <div class="mono-tag" style="padding-top:16px;border-top:1px solid var(--ink-faint);">Newman #35 &nbsp;|&nbsp; api_views/users.py:24</div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 07 : FAMILLE 3 — VALIDATION DES ENTRÉES (AVEC CAPTURE) -->
+            <section class="slide" data-note="[Wissal Jaafer] Troisième famille : validation des entrées. L'injection SQL sur GET /users/v1/' OR 1=1 -- fonctionne en HTTP 200 à cause d'une f-string SQL brute dans user_model.py:72. À l'inverse, l'ORM bloque la SQLi sur /login et jsonschema bloque les JSON malformés en HTTP 400. Enfin, la faille ReDoS sur /email reste classée potentielle faute de reproduction unitaire isolée dépassant 22 caractères.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">07 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Famille 3 (§3) — Validation &amp; Robustesse</span>
+                            <h2 class="headline" data-editable>Validation des entrées : SQLi, schémas et ReDoS</h2>
+                        </div>
+                        <span class="mono-tag">CWE-89 &nbsp;|&nbsp; HTTP 400 &nbsp;|&nbsp; API4:2023</span>
+                    </div>
+
+                    <div class="fam-split">
+                        <div class="lane-col reveal d1">
+                            <div class="lane-card invert-block">
+                                <div style="display:flex;justify-content:space-between;"><span class="tag-outline">↑ Confirmée — V06</span><span class="mono-tag">Critique • CWE-89</span></div>
+                                <div class="row-headline">Injection SQL dans le chemin</div>
+                                <p class="body-txt">GET /users/v1/' OR 1=1 -- retourne name1 en HTTP 200 (f-string SQL dans user_model.py:72).</p>
+                            </div>
+                            <div class="lane-card">
+                                <div style="display:flex;justify-content:space-between;"><span class="tag-outline">— Rejetées — Efficaces</span><span class="mono-tag">HTTP 400 • 15 assertions</span></div>
+                                <div class="row-headline">ORM /login &amp; schémas Connexion</div>
+                                <p class="body-txt">SQLi /login, JSON malformé, corps null, {} manquant et types erronés rejetés proprement.</p>
+                            </div>
+                            <div class="lane-card" style="border-style:dashed;background:rgba(230,224,206,0.58);">
+                                <div style="display:flex;justify-content:space-between;"><span class="tag-dim">? Potentielle — V09</span><span class="mono-tag">Moyenne* • API4:2023</span></div>
+                                <div class="row-headline">ReDoS sur /email (suspecté)</div>
+                                <p class="body-txt">Motif # Regex DoS (users.py:144) + 104,46% CPU sous scan ZAP, mais test 22 chars = 0,106 s (HTTP 400).</p>
+                            </div>
+                        </div>
+
+                        <div class="cap-col reveal d2">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <span class="tag-solid">Capture — Famille Validation des entrées</span>
+                                <span class="mono-tag">05-Input-Validation (#36–#44)</span>
+                            </div>
+                            <img src="presentation-p21-final-assets/proof-family-validation.png" alt="Preuves validation entrées SQLi et HTTP 400" class="shot-frame" style="background:#0d1322;">
+                            <p class="mono-tag">V09 a été rétrogradée en « potentielle » par rigueur faute de délai mesuré sur payload isolé &gt; 22 caractères.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 08 : TABLEAU DE BORD CONSOLIDÉ & CAPTURES POSTMAN / ZAP -->
+            <section class="slide" data-note="[Ikbel Matmati] Ce tableau de bord réconcilie nos métriques exactes : 8 failles confirmées dont 5 critiques, plus 1 potentielle. Nos 44 assertions Postman/Newman se répartissent en 21 tests d'exécution, 15 attaques rejetées et 8 preuves d'exploitation couvrant 6 failles ; V01 et V07 complètent le bilan via boîte blanche et OWASP ZAP.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">08 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Métriques vérifiées &amp; Captures globales</span>
+                            <h2 class="headline" data-editable>Synthèse chiffrée et preuves Postman / ZAP</h2>
+                        </div>
+                        <span class="mono-tag">8 CONFIRMÉES + 1 POT. &nbsp;|&nbsp; 44 ASSERTIONS &nbsp;|&nbsp; 34 INSTANCES ZAP</span>
+                    </div>
+
+                    <div class="dash-grid">
+                        <div class="dash-col">
+                            <div class="chart-panel reveal d1">
+                                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                                    <span class="micro">8 failles confirmées + 1 potentielle (V09)</span>
+                                    <span class="mono-tag">V01–V09</span>
+                                </div>
+                                <div class="pixel-chart">
+                                    <div class="p-col-wrap"><span class="p-val">5</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span></div></div>
+                                    <div class="p-col-wrap"><span class="p-val">2</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
+                                    <div class="p-col-wrap"><span class="p-val">1</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
+                                    <div class="p-col-wrap"><span class="p-val">1*</span><div class="p-stack"><span class="p-cell on" style="opacity:0.45;"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
+                                </div>
+                                <div class="p-lbls"><span>CRITIQUE</span><span>ÉLEVÉE</span><span>MOYENNE</span><span>POTENTIELLE*</span></div>
+                            </div>
+
+                            <div class="chart-panel reveal d2">
+                                <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                                    <span class="micro">44 assertions Newman (6 failles) + 2 hors Newman</span>
+                                    <span class="mono-tag">0 ÉCHEC</span>
+                                </div>
+                                <div class="pixel-chart">
+                                    <div class="p-col-wrap"><span class="p-val">21</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span></div></div>
+                                    <div class="p-col-wrap"><span class="p-val">15</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
+                                    <div class="p-col-wrap"><span class="p-val">8</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
+                                    <div class="p-col-wrap"><span class="p-val">2</span><div class="p-stack"><span class="p-cell on" style="opacity:0.7;"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
+                                </div>
+                                <div class="p-lbls"><span>TEST EXEC</span><span>REJETÉES</span><span>CONFIRMED</span><span>V01 + V07</span></div>
+                            </div>
+                        </div>
+
+                        <div class="dash-col">
+                            <div class="proof-card reveal d2">
+                                <div style="display:flex;justify-content:space-between;align-items:center;"><span class="micro">Preuve Postman GUI 12.39.2</span><span class="mono-tag">44/44 • 3s 41ms</span></div>
+                                <div class="proof-img-wrap"><img src="presentation-p21-final-assets/postman_crop.png" alt="Exécution complète Postman GUI 44/44"></div>
+                            </div>
+                            <div class="proof-card reveal d3">
+                                <div style="display:flex;justify-content:space-between;align-items:center;"><span class="micro">Preuve OWASP ZAP 2.17.1</span><span class="mono-tag">171 bruts → 34 inst. → 13 types</span></div>
+                                <div class="proof-img-wrap"><img src="presentation-p21-final-assets/zap_crop.png" alt="Rapport OWASP ZAP 2.17.1"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 09 : TABLEAU OBLIGATOIRE DES FAILLES (REQUÊTE, RÉSULTAT, CRITÈRE CID, CORRECTION) -->
+            <section class="slide" data-note="[Ikbel Matmati] Conformément au cahier des charges P21, ce tableau récapitule 6 failles critiques et élevées majeures avec la requête exacte, le résultat observé, le critère CID atteint (Confidentialité, Intégrité ou Disponibilité) et la correction Python recommandée. Les failles V07 (Werkzeug 500, C), V08 (énumération, C) et V09 potentielle (ReDoS, D*) complètent le bilan dans le rapport.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">09 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Étape 5 (§5) — Exigence centrale</span>
+                            <h2 class="headline" data-editable>Tableau des failles : requête, résultat, critère CID et correction</h2>
+                        </div>
+                        <span class="mono-tag">6 FAILLES DÉTAILLÉES (SUR 8 CONFIRMÉES)</span>
+                    </div>
+
+                    <div class="cid-table reveal d1">
+                        <div class="cid-head">
+                            <span class="micro">Faille &amp; Requête utilisée</span>
+                            <span class="micro">Résultat obtenu</span>
+                            <span class="micro">Critère CID</span>
+                            <span class="micro">Correction recommandée</span>
+                        </div>
+
+                        <div class="cid-row">
+                            <div><span class="tag-solid">V01</span> &nbsp;<span class="mono-tag">GET /me (JWT HS256 clé 'random')</span></div>
+                            <p class="body-txt">HTTP 200 admin=true + DELETE /name2 réussi</p>
+                            <div><span class="tag-outline">C • I • D</span></div>
+                            <p class="body-txt">Lire JWT_SECRET_KEY (&ge; 32 octets) depuis l’environnement</p>
+                        </div>
+
+                        <div class="cid-row">
+                            <div><span class="tag-solid">V02</span> &nbsp;<span class="mono-tag">PUT /users/v1/bob_p21/password (tokenA)</span></div>
+                            <p class="body-txt">HTTP 204 puis login sur Bob en HTTP 200</p>
+                            <div><span class="tag-outline">C • I</span></div>
+                            <p class="body-txt">Vérifier resp['sub'] == username + hacher le mot de passe</p>
+                        </div>
+
+                        <div class="cid-row">
+                            <div><span class="tag-outline">V03</span> &nbsp;<span class="mono-tag">GET /books/v1/bobSecretBook (tokenA)</span></div>
+                            <p class="body-txt">HTTP 200 révèle {"secret": "bob-confidential-secret"}</p>
+                            <div><span class="tag-outline">C</span></div>
+                            <p class="body-txt">Filtrer Book.query.filter_by(user=user, book_title=...)</p>
+                        </div>
+
+                        <div class="cid-row">
+                            <div><span class="tag-solid">V04</span> &nbsp;<span class="mono-tag">POST /users/v1/register {"admin": true}</span></div>
+                            <p class="body-txt">HTTP 200 puis /me confirme admin=true</p>
+                            <div><span class="tag-outline">C • I • D</span></div>
+                            <p class="body-txt">additionalProperties: False + forcer admin=False côté serveur</p>
+                        </div>
+
+                        <div class="cid-row">
+                            <div><span class="tag-solid">V05</span> &nbsp;<span class="mono-tag">GET /users/v1/_debug (sans jeton)</span></div>
+                            <p class="body-txt">HTTP 200 divulgue mots de passe en clair</p>
+                            <div><span class="tag-outline">C</span></div>
+                            <p class="body-txt">Supprimer /_debug + hacher via generate_password_hash</p>
+                        </div>
+
+                        <div class="cid-row">
+                            <div><span class="tag-solid">V06</span> &nbsp;<span class="mono-tag">GET /users/v1/' OR 1=1 --</span></div>
+                            <p class="body-txt">HTTP 200 retourne le compte name1 (SQLi)</p>
+                            <div><span class="tag-outline">C</span></div>
+                            <p class="body-txt">Remplacer la f-string par User.query.filter_by(...)</p>
+                        </div>
+                    </div>
+
+                    <div class="mono-tag" style="margin-top:12px;">+ V07 Werkzeug 500 (C • debug=False) &nbsp;|&nbsp; V08 Énumération GET /users/v1 (C • rôle admin) &nbsp;|&nbsp; V09 ReDoS potentielle (D* • email-validator)</div>
+                </div>
+            </section>
+
+            <!-- SLIDE 10 : COMPARAISON OWASP ZAP VS TESTS MANUELS + DÉMO -->
+            <section class="slide" data-note="[Ikbel Matmati] Comparer ZAP et nos tests Postman explique pourquoi les deux outils sont indispensables. Postman détecte la logique métier inter-comptes (BOLA, BOPLA) et la SQLi silencieuse en HTTP 200. OWASP ZAP détecte le débogueur Werkzeug HTML 500, les en-têtes manquants et le pic CPU sur /email. Enfin, la démonstration en direct illustrera /_debug et la prise de contrôle BOLA.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">10 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Étape 4 (§4) — Analyse comparative</span>
+                            <h2 class="headline" data-editable>OWASP ZAP vs tests manuels Postman / Newman</h2>
+                        </div>
+                        <span class="mono-tag">LOGIQUE MÉTIER VS FUZZING &amp; INFRASTRUCTURE</span>
+                    </div>
+
+                    <div class="comp-grid">
+                        <div class="comp-col reveal d1">
+                            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="tag-solid">Postman + Tests manuels</span><span class="mono-tag">6 failles distinctes</span></div>
+                            <div class="row-headline" style="font-size:36px;">Autorisation &amp; scénarios enchaînés</div>
+                            <ul class="bullet-list">
+                                <li>Enchaîne inscription, login et rejeu du jeton d'Alice sur les ressources de Bob avec contrôle en base.</li>
+                                <li>Prouve BOLA (V02, V03), BOPLA (V04) et l'injection SQL en HTTP 200 sur /users/v1/{user} (non signalée par ZAP).</li>
+                                <li>Complété par l'inspection source pour prouver V01 (SECRET_KEY = 'random').</li>
+                            </ul>
+                        </div>
+
+                        <div class="comp-col reveal d2">
+                            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="tag-outline">OWASP ZAP 2.17.1</span><span class="mono-tag">13 types dédupliqués</span></div>
+                            <div class="row-headline" style="font-size:36px;">Fuzzing HTTP &amp; durcissement serveur</div>
+                            <ul class="bullet-list">
+                                <li>Détecte en 47,3 s le débogueur Werkzeug HTML (V07) lors des erreurs 500.</li>
+                                <li>Signale les en-têtes absents (X-Content-Type-Options, CSP) et la fuite Server Werkzeug/2.2.3.</li>
+                                <li>Nécessite un triage humain : Buffer Overflow (30001) écarté comme faux positif sur crash Python 500.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="demo-bar invert-block reveal d3">
+                        <span class="tag-outline">Démonstration en direct (~2 min)</span>
+                        <span class="body-txt" style="flex:1;" data-editable>1) GET /users/v1/_debug sans jeton (fuite mots de passe) &nbsp;→&nbsp; 2) GET /books/v1/bobSecretBook avec tokenA (BOLA 200) &nbsp;→&nbsp; 3) SQLi GET /users/v1/' OR 1=1 --.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 11 : CONCLUSION & PLAN DE REMÉDIATION -->
+            <section class="slide" data-note="[Ikbel Matmati] Pour conclure, cet audit démontre qu'un jeton JWT valide ne suffit jamais : l'application doit aussi contrôler l'accès à chaque objet et propriété côté serveur. En priorité P0 : secret JWT d'environnement, contrôles BOLA/BOPLA, hachage et requêtes ORM ; en P1 : retrait de /_debug, debug=False et validation email sûre.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">11 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Synthèse &amp; Priorités P0 / P1</span>
+                            <h2 class="headline" data-editable>Conclusion : l’authentification ne garantit pas l’autorisation</h2>
+                        </div>
+                        <span class="mono-tag">BILAN FINAL P21</span>
+                    </div>
+
+                    <blockquote class="manifesto-sm reveal d1" data-editable>
+                        « Un jeton JWT valide prouve <span class="roman">l’identité</span> de l’appelant ; seule une vérification métier explicite garantit son <span class="roman">autorisation</span> sur l’objet ciblé. »
+                    </blockquote>
+
+                    <div class="rem-grid">
+                        <div class="rem-card reveal d2">
+                            <div>
+                                <span class="tag-solid" style="margin-bottom:14px;">Priorité P0 — Critique</span>
+                                <div class="row-headline">Identité &amp; Accès</div>
+                                <p class="body-txt" style="margin-top:12px;">Lire JWT_SECRET_KEY (&ge; 32 octets) depuis l'environnement et vérifier resp['sub'] == propriétaire avant toute lecture ou écriture.</p>
+                            </div>
+                            <span class="mono-tag">Corrige V01, V02, V03</span>
+                        </div>
+
+                        <div class="rem-card reveal d3">
+                            <div>
+                                <span class="tag-solid" style="margin-bottom:14px;">Priorité P0 — Données</span>
+                                <div class="row-headline">Schémas, Hash &amp; SQL</div>
+                                <p class="body-txt" style="margin-top:12px;">Imposer additionalProperties: False, forcer admin=False, hacher les mots de passe (argon2/pbkdf2) et utiliser l'ORM SQLAlchemy.</p>
+                            </div>
+                            <span class="mono-tag">Corrige V04, V05, V06</span>
+                        </div>
+
+                        <div class="rem-card reveal d4">
+                            <div>
+                                <span class="tag-outline" style="margin-bottom:14px;">Priorité P1 — Durcissement</span>
+                                <div class="row-headline">Production &amp; Robustesse</div>
+                                <p class="body-txt" style="margin-top:12px;">Supprimer /_debug, fixer debug=False, ajouter if not user:, utiliser email-validator et déployer derrière Gunicorn + TLS.</p>
+                            </div>
+                            <span class="mono-tag">Corrige V05, V07, V08, V09*</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 12 : ANNEXE OBLIGATOIRE — QUESTIONS POSÉES À L'ASSISTANT IA -->
+            <section class="slide" data-note="[Tous les membres — Annexe questions] Enfin, conformément aux consignes P21, cette diapositive d'annexe recense les questions exactes posées à l'assistant IA pour cartographier /openapi.json, identifier les cibles BOLA et BOPLA, structurer nos tests Postman/ZAP et valider nos résultats sans fausse affirmation. Merci pour votre attention, place à vos questions.">
+                <div class="hairline-top"></div>
+                <div class="hairline-bot"></div>
+                <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
+                <div class="pagenum">12 / 12</div>
+
+                <div class="frame">
+                    <div class="topbar">
+                        <div class="topbar-left">
+                            <span class="micro-soft">Annexe obligatoire (§ À rendre)</span>
+                            <h2 class="headline" data-editable>Questions posées à l’assistant IA</h2>
+                        </div>
+                        <span class="mono-tag">TRAÇABILITÉ DE L’USAGE IA</span>
+                    </div>
+
+                    <div class="annex-layout">
+                        <div class="reveal d1" style="display:flex;flex-direction:column;align-items:flex-start;" aria-hidden="true">
+                            <svg width="140" height="440" viewBox="0 0 140 440" fill="#1F2BE0">
+                                <rect x="0" y="0" width="28" height="28"/>
+                                <rect x="0" y="34" width="28" height="28"/><rect x="34" y="34" width="28" height="28"/>
+                                <rect x="34" y="68" width="28" height="28"/><rect x="68" y="68" width="28" height="28"/>
+                                <rect x="0" y="106" width="28" height="28"/><rect x="68" y="106" width="28" height="28"/><rect x="102" y="106" width="28" height="28"/>
+                                <rect x="0" y="144" width="28" height="28"/><rect x="34" y="144" width="28" height="28"/>
+                                <rect x="68" y="182" width="28" height="28"/>
+                                <rect x="34" y="220" width="28" height="28"/><rect x="102" y="220" width="28" height="28"/>
+                                <rect x="0" y="258" width="28" height="28"/>
+                                <rect x="34" y="296" width="28" height="28"/><rect x="68" y="296" width="28" height="28"/>
+                                <rect x="0" y="334" width="28" height="28"/>
+                                <rect x="34" y="372" width="28" height="28"/>
+                                <rect x="0" y="410" width="28" height="28"/>
+                            </svg>
+                        </div>
+
+                        <div class="ai-table reveal d2">
+                            <div class="ai-head">
+                                <span class="micro">Prompt</span>
+                                <span class="micro">Question posée à l’assistant IA</span>
+                                <span class="micro">Apport vérifié en laboratoire</span>
+                            </div>
+
+                            <div class="ai-row">
+                                <span class="tag-solid">Q1</span>
+                                <p class="body-txt" data-editable>« Quelle URL exacte expose la documentation OpenAPI de VAmPI en local et quelles sont ses routes ? »</p>
+                                <p class="body-txt">Vérification de GET /openapi.json en HTTP 200 (/swagger.json en 404) et inventaire des 14 opérations (surface-api.md).</p>
+                            </div>
+
+                            <div class="ai-row">
+                                <span class="tag-outline">Q2</span>
+                                <p class="body-txt" data-editable>« Quelles routes présentent des écarts de sécurité dans le contrat OpenAPI (auth, paramètres, schémas) ? »</p>
+                                <p class="body-txt">Ciblage de /_debug et /users/v1 sans bearerAuth, des paramètres {username} (BOLA) et du champ admin absent de /register (BOPLA).</p>
+                            </div>
+
+                            <div class="ai-row">
+                                <span class="tag-outline">Q3</span>
+                                <p class="body-txt" data-editable>« Comment structurer des requêtes et assertions Postman pour distinguer setup, attaque bloquée et faille prouvée ? »</p>
+                                <p class="body-txt">Séparation claire en 44 requêtes : 21 [TEST EXEC], 15 [ATTACK REJECTED], 8 [CONFIRMED VULNERABILITY].</p>
+                            </div>
+
+                            <div class="ai-row">
+                                <span class="tag-outline">Q4</span>
+                                <p class="body-txt" data-editable>« Pourquoi l’import OpenAPI dans OWASP ZAP renvoie-t-il des 404 et comment isoler /createdb ? »</p>
+                                <p class="body-txt">Correction du champ "servers" vide vers http://localhost:5000 et exclusion regex .*/createdb.* du scan actif.</p>
+                            </div>
+
+                            <div class="ai-row">
+                                <span class="tag-outline">Q5</span>
+                                <p class="body-txt" data-editable>« Un test boîte noire HTTP prouve-t-il un secret JWT faible ou le ReDoS sur /email ? »</p>
+                                <p class="body-txt">Séparation de V01 via lecture config.py:13 + forge live, et rétrogradation de V09 au statut potentiel (test 22 chars = 0,106s).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        /* FIXED 1920x1080 STAGE CONTROLLER */
+        class SlidePresentation {
+            constructor() {
+                this.slides = Array.from(document.querySelectorAll('.slide'));
+                this.stage = document.getElementById('deckStage');
+                this.progressBar = document.getElementById('progressBar');
+                this.notesDrawer = document.getElementById('notesDrawer');
+                this.notesBody = document.getElementById('notesBody');
+                this.currentSlide = 0;
+                this.wheelLocked = false;
+                this.isEditing = false;
+
+                this.setupStageScale();
+                this.setupKeyboardNav();
+                this.setupTouchNav();
+                this.setupWheelNav();
+                this.restoreEdits();
+
+                const hashNum = parseInt(window.location.hash.replace('#', ''), 10);
+                const startIdx = (!isNaN(hashNum) && hashNum >= 1 && hashNum <= this.slides.length) ? hashNum - 1 : 0;
+                this.showSlide(startIdx);
+                window.addEventListener('hashchange', () => {
+                    const h = parseInt(window.location.hash.replace('#', ''), 10);
+                    if (!isNaN(h) && h >= 1 && h <= this.slides.length) this.showSlide(h - 1);
+                });
+            }
+
+            goToSlide(index) { this.showSlide(index); }
+
+            setupStageScale() {
+                const scale = () => {
+                    const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                    const x = (window.innerWidth - 1920 * factor) / 2;
+                    const y = (window.innerHeight - 1080 * factor) / 2;
+                    this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+                };
+                scale();
+                window.addEventListener('resize', scale);
+            }
+
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    if (this.isEditing) {
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                            e.preventDefault();
+                            this.exportUpdatedHtml();
+                        }
+                        return;
+                    }
+                    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                        e.preventDefault();
+                        this.next();
+                    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                        e.preventDefault();
+                        this.prev();
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        this.showSlide(0);
+                    } else if (e.key === 'End') {
+                        e.preventDefault();
+                        this.showSlide(this.slides.length - 1);
+                    } else if (e.key.toLowerCase() === 'n') {
+                        this.notesDrawer.classList.toggle('open');
+                    }
+                });
+            }
+
+            setupTouchNav() {
+                let startX = 0;
+                document.addEventListener('touchstart', (e) => { startX = e.changedTouches[0].screenX; }, { passive: true });
+                document.addEventListener('touchend', (e) => {
+                    if (this.isEditing) return;
+                    const dx = e.changedTouches[0].screenX - startX;
+                    if (dx < -48) this.next();
+                    if (dx > 48) this.prev();
+                }, { passive: true });
+            }
+
+            setupWheelNav() {
+                document.addEventListener('wheel', (e) => {
+                    if (this.isEditing || this.wheelLocked) return;
+                    if (Math.abs(e.deltaY) < 18) return;
+                    this.wheelLocked = true;
+                    if (e.deltaY > 0) this.next(); else this.prev();
+                    setTimeout(() => { this.wheelLocked = false; }, 380);
+                }, { passive: true });
+            }
+
+            next() { this.showSlide(this.currentSlide + 1); }
+            prev() { this.showSlide(this.currentSlide - 1); }
+
+            showSlide(index) {
+                this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+                this.slides.forEach((slide, i) => {
+                    const active = i === this.currentSlide;
+                    slide.classList.toggle('active', active);
+                    slide.classList.toggle('visible', active);
+                });
+                const pct = ((this.currentSlide + 1) / this.slides.length) * 100;
+                this.progressBar.style.width = `${pct}%`;
+                this.notesBody.textContent = this.slides[this.currentSlide].getAttribute('data-note') || '';
+            }
+
+            restoreEdits() {
+                document.querySelectorAll('[data-editable]').forEach((el, idx) => {
+                    const key = `p21_cobalt_v2_edit_${idx}`;
+                    const saved = localStorage.getItem(key);
+                    if (saved !== null) el.innerHTML = saved;
+                    el.addEventListener('input', () => { localStorage.setItem(key, el.innerHTML); });
+                });
+            }
+
+            exportUpdatedHtml() {
+                const clone = document.documentElement.cloneNode(true);
+                clone.querySelectorAll('[data-editable]').forEach(el => el.removeAttribute('contenteditable'));
+                clone.querySelector('body').classList.remove('edit-mode');
+                const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'presentation-p21-final.html';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        const deck = new SlidePresentation();
+        window.presentation = deck;
+
+        const hotzone = document.querySelector('.edit-hotzone');
+        const editToggle = document.getElementById('editToggle');
+        let hideTimeout = null;
+
+        function toggleEditMode() {
+            deck.isEditing = !deck.isEditing;
+            document.body.classList.toggle('edit-mode', deck.isEditing);
+            editToggle.classList.toggle('active', deck.isEditing);
+            editToggle.textContent = deck.isEditing ? 'Enregistrer [Ctrl+S]' : 'Éditer [E]';
+            document.querySelectorAll('[data-editable]').forEach(el => {
+                if (deck.isEditing) el.setAttribute('contenteditable', 'true');
+                else el.removeAttribute('contenteditable');
+            });
+        }
+
+        editToggle.addEventListener('click', toggleEditMode);
+        hotzone.addEventListener('mousemove', (e) => {
+            if (e.clientX === 0 && e.clientY === 0) return;
+            clearTimeout(hideTimeout);
+            editToggle.classList.add('show');
+        });
+        hotzone.addEventListener('mouseleave', () => {
+            hideTimeout = setTimeout(() => { if (!deck.isEditing) editToggle.classList.remove('show'); }, 400);
+        });
+        editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+        editToggle.addEventListener('mouseleave', () => {
+            hideTimeout = setTimeout(() => { if (!deck.isEditing) editToggle.classList.remove('show'); }, 400);
+        });
+        hotzone.addEventListener('click', toggleEditMode);
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'e' || e.key === 'E') && !e.target.getAttribute('contenteditable')) {
+                e.preventDefault();
+                toggleEditMode();
+            }
+        });
+    </script>
+</body>
+</html>

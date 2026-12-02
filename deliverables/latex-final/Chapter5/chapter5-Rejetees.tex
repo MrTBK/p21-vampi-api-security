@@ -1,0 +1,45 @@
+\chapter{Attaques rejetées et triage OWASP ZAP}
+
+\section{Contrôles vérifiés efficaces (attaques rejetées)}
+Les sondes suivantes ont été bloquées par VAmPI lors des exécutions Postman GUI, Newman (15 assertions \texttt{[ATTACK REJECTED]}) et OWASP ZAP :
+\begin{itemize}
+  \item \textbf{Accès sans jeton sur \texttt{/me} et \texttt{/books/v1/\{book\}}} : rejetés en HTTP~401 par Connexion.
+  \item \textbf{Jeton malformé, \texttt{alg=none} et charge utile modifiée} : rejetés en HTTP~401 (\texttt{models/user\_model.py:48} impose \texttt{algorithms=["HS256"]}).
+  \item \textbf{Modification d'email d'un tiers (\texttt{PUT /users/v1/bob\_p21/email})} : malgré HTTP~204, la vérification en base montre que l'email de Bob reste \texttt{bob@p21.local} (\texttt{api\_views/users.py:142} lit \texttt{resp['sub']} et ignore le chemin).
+  \item \textbf{Suppression par un non-administrateur} : \texttt{DELETE /users/v1/bob\_p21} avec \texttt{tokenA} échoue en HTTP~401 (\texttt{"Only Admins may delete users!"}), bien que contournable en chaînant V01 ou V04.
+  \item \textbf{Injection SQL sur \texttt{/login}} : rejetée grâce à l'ORM SQLAlchemy (\texttt{api\_views/users.py:92}).
+  \item \textbf{JSON malformé, corps \texttt{null}, champs manquants et types invalides} : rejetés en HTTP~400 par Connexion et \texttt{jsonschema}.
+\end{itemize}
+
+\section{Triage des alertes OWASP ZAP}
+Il est essentiel de distinguer les trois niveaux de comptage d'OWASP ZAP :
+\begin{enumerate}
+  \item \textbf{171 événements bruts} remontés par l'API \texttt{core/view/alerts/} durant le scan (incluant 107 occurrences brutes de \texttt{User Agent Fuzzer}).
+  \item \textbf{34 instances dédupliquées} consolidées dans \texttt{artifacts/zap/zap-report.json} et \texttt{zap-report.html}.
+  \item \textbf{13 types d'alertes distincts} (1 High, 3 Medium, 4 Low, 5 Informational), dont le triage figure dans le tableau~\ref{tab:zaptriage}.
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Triage des 13 types d'alertes consolidées dans \texttt{zap-report.json} (34 instances)}
+  \label{tab:zaptriage}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}ll>{\raggedright\arraybackslash}p{0.40\textwidth}@{}}
+    \toprule
+    \textbf{Alerte ZAP (Plugin ID)} & \textbf{Sévérité} & \textbf{Inst.} & \textbf{Verdict de triage} \\
+    \midrule
+    \texttt{Cross Site Scripting (Reflected)} (40012) & High & 1 & Lié au HTML Werkzeug 500 (V07), pas de XSS en JSON \\
+    \texttt{Buffer Overflow} (30001) & Medium & 1 & Faux positif (crash Python HTTP 500 lorsque \texttt{user=None}) \\
+    \texttt{CSP Header Not Set} (10038) & Medium & 3 & Informatif (pages HTML 500) \\
+    \texttt{HTTP Only Site} (10106) & Medium & 1 & Confirmé (lab HTTP local sans TLS) \\
+    \texttt{Application Error Disclosure} (90022) & Low & 3 & Confirmé : preuve directe de V07 (traces 500) \\
+    \texttt{XSS Persistent in JSON Response} (40014) & Low & 2 & Informatif (impact nul en JSON pur sans client HTML) \\
+    \texttt{Server Leaks Version} (10036) & Low & 4 & Confirmé : durcissement (\texttt{Werkzeug/2.2.3}) \\
+    \texttt{X-Content-Type-Options Missing} (10021) & Low & 5 & Confirmé : durcissement (en-tête absent) \\
+    \texttt{Info Disclosure - Comments} (10027) & Info & 3 & Confirmé : code Python exposé dans trace Werkzeug (V07) \\
+    \texttt{Modern Web Application} (10109) & Info & 3 & Confirmé : présence \texttt{debugger.js} Werkzeug (V07) \\
+    \texttt{Auth / Session Identified} (10111, 10112) & Info & 3 & Informatif (détection \texttt{/login} et \texttt{auth\_token}) \\
+    \texttt{User Agent Fuzzer} (10104) & Info & 5 & Informatif / bruit sans impact \\
+    \bottomrule
+  \end{tabular}
+\end{table}

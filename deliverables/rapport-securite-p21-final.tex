@@ -1,0 +1,68 @@
+\documentclass[12pt,oneside,a4paper]{book}
+
+\input{./latex-final/AuxFiles/Packages}
+
+\newcommand{\gls}[1]{\textbf{#1}}
+\newcommand{\glsresetall}{}
+
+\usepackage[backend=biber,style=numeric]{biblatex}
+\addbibresource{./latex-final/AuxFiles/ProjectBib.bib}
+
+\begin{document}
+
+\input{./latex-final/CoverPages/Cover}
+
+\newpage
+\pagenumbering{roman}
+\pagestyle{fplain}
+
+\begin{spacing}{1.45}
+  \chapter*{Résumé exécutif}
+  \addcontentsline{toc}{chapter}{Résumé exécutif}
+  \input{./latex-final/CoverPages/Summary}
+\end{spacing}
+
+\newpage
+\begin{spacing}{1.25}
+  \tableofcontents
+\end{spacing}
+
+\newpage
+\begin{spacing}{1.25}
+  \cleardoublepage
+  \addcontentsline{toc}{chapter}{\listfigurename}
+  \listoffigures
+\end{spacing}
+
+\newpage
+\begin{spacing}{1.25}
+  \cleardoublepage
+  \addcontentsline{toc}{chapter}{\listtablename}
+  \listoftables
+\end{spacing}
+
+\newpage
+\input{./latex-final/AuxFiles/Glossaries}
+
+\mainmatter
+\pagestyle{mplain}
+\glsresetall
+
+\begin{spacing}{1.45}
+  \input{./latex-final/Chapter1/chapter1-Intro}
+  \input{./latex-final/Chapter2/chapter2-Architecture}
+  \input{./latex-final/Chapter3/chapter3-Methodologie}
+  \input{./latex-final/Chapter4/chapter4-Failles}
+  \input{./latex-final/Chapter5/chapter5-Rejetees}
+  \input{./latex-final/Chapter6/chapter6-Conclusion}
+
+  \appendix
+  \input{./latex-final/Appendix/Apndx}
+
+  \backmatter
+  \clearpage
+  \addcontentsline{toc}{chapter}{Bibliographie}
+  \printbibliography[title={Bibliographie}]
+\end{spacing}
+
+\end{document}

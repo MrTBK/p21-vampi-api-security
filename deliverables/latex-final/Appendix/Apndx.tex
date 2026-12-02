@@ -1,0 +1,51 @@
+\chapter{Inventaire complet des opérations OpenAPI}
+
+Le tableau~\ref{tab:endpoints} rassemble les 14 opérations extraites de \texttt{GET /openapi.json} (VAmPI~0.1, OpenAPI~3.0.1) et documentées dans \texttt{deliverables/surface-api.md}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Inventaire des 14 opérations HTTP exposées par VAmPI}
+  \label{tab:endpoints}
+  \scriptsize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.28\textwidth}ll>{\raggedright\arraybackslash}p{0.41\textwidth}@{}}
+    \toprule
+    \textbf{Route} & \textbf{Méthode} & \textbf{Auth OpenAPI} & \textbf{Axe d'audit prioritaire} \\
+    \midrule
+    \texttt{/} & GET & Aucune & Santé et drapeau \texttt{vulnerable} \\
+    \texttt{/createdb} & GET & Aucune & Reset isolé (lab local uniquement) \\
+    \texttt{/me} & GET & bearerAuth & Validation JWT et privilège \texttt{admin} \\
+    \texttt{/users/v1} & GET & Aucune & Énumération utilisateurs sans jeton \\
+    \texttt{/users/v1/\_debug} & GET & Aucune & Endpoint debug public (\texttt{password}, \texttt{admin}) \\
+    \texttt{/users/v1/register} & POST & Aucune & BOPLA (\texttt{admin: true}) et validation JSON \\
+    \texttt{/users/v1/login} & POST & Aucune & Auth JWT, énumération et SQLi ORM \\
+    \texttt{/users/v1/\{username\}} & GET & Aucune & SQLi dans le chemin et fuite profil \\
+    \texttt{/users/v1/\{username\}} & DELETE & bearerAuth & Contrôle rôle admin (test isolé) \\
+    \texttt{/users/v1/\{username\}/email} & PUT & bearerAuth & ReDoS potentiel et gestion du chemin \\
+    \texttt{/users/v1/\{username\}/password} & PUT & bearerAuth & BOLA prise de contrôle (test isolé) \\
+    \texttt{/books/v1} & GET & Aucune & Énumération titres et propriétaires \\
+    \texttt{/books/v1} & POST & bearerAuth & Validation JSON et jeton \\
+    \texttt{/books/v1/\{book\_title\}} & GET & bearerAuth & BOLA lecture du champ \texttt{secret} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section*{Annexe : Questions posées à l'assistant IA}
+Le tableau~\ref{tab:ai_prompts} résume les sollicitations adressées à l'assistant IA lors de l'exploration de la documentation OpenAPI et du contrôle méthodologique.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Principales questions posées à l'assistant IA et vérifications associées}
+  \label{tab:ai_prompts}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}@{}}
+    \toprule
+    \textbf{Phase} & \textbf{Question / sollicitation formulée} & \textbf{Résultat vérifié en laboratoire} \\
+    \midrule
+    Q1 & Identifier l'URL exacte de la spécification OpenAPI exposée par le conteneur et lister les 14 opérations par axe de risque. & \texttt{/openapi.json} confirmé en HTTP~200 (\texttt{/swagger.json} en 404) ; 12 chemins cartographiés dans \texttt{surface-api.md}. \\
+    Q2 & Repérer les écarts de sécurité dans la documentation : routes sans \texttt{bearerAuth}, paramètres \texttt{\{username\}} et champs absents. & Ciblage immédiat de \texttt{/\_debug}, \texttt{/users/v1}, tests BOLA Alice/Bob et test BOPLA \texttt{admin: true} à l'inscription. \\
+    Q3 & Construire les premiers scénarios Postman et éviter de confondre exécution technique et preuve d'exploitation. & 44 requêtes avec préfixes \texttt{[TEST EXEC]}, \texttt{[CONFIRMED VULNERABILITY]} et \texttt{[ATTACK REJECTED]}. \\
+    Q4 & Résoudre les erreurs 404 lors de l'import OpenAPI dans OWASP ZAP et exclure la route destructive \texttt{/createdb}. & Injection de \texttt{"servers": [\{"url": "http://localhost:5000"\}]} avant \texttt{importFile} et exclusion regex \texttt{.*/createdb.*}. \\
+    Q5 & Évaluer la validité des tests boîte noire JWT vs boîte blanche et vérifier la reproductibilité du ReDoS \texttt{/email}. & Séparation nette de V01 (\texttt{config.py:13}) et rétrogradation honnête de V09 au statut potentiel. \\
+    \bottomrule
+  \end{tabular}
+\end{table}

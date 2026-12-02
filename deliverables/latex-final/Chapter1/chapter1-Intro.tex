@@ -1,0 +1,34 @@
+\chapter{Introduction et matrice de traçabilité}
+
+\section{Contexte du projet P21}
+Ce rapport présente l'audit de sécurité réalisé sur l'API REST volontairement vulnérable \textbf{VAmPI} (\textit{Vulnerable API})~\cite{vampi_repo}, déployée localement via Docker. L'audit couvre les quatre domaines techniques demandés :
+\begin{enumerate}
+  \item L'authentification par jeton (\gls{JWT})~\cite{rfc7519}.
+  \item Le contrôle d'accès aux données d'autres utilisateurs (\gls{BOLA}/\gls{IDOR}) et aux propriétés d'objets (\gls{BOPLA}).
+  \item La validation des entrées et la robustesse face aux requêtes malformées, typages erronés ou injections.
+  \item L'exploitation coordonnée de la documentation OpenAPI (analysée avec l'assistance d'une IA), de \textbf{Postman}, de \textbf{Newman}~\cite{postman_newman} et d'\textbf{OWASP ZAP}~\cite{owasp_zap}, puis la rédaction de corrections vérifiables selon le référentiel \gls{OWASP} API Security Top~10~(2023)~\cite{owasp_api_2023}.
+\end{enumerate}
+
+\section{Matrice de traçabilité des exigences}
+Le tableau~\ref{tab:traceability} met en correspondance chacune des 8 exigences du cahier des charges avec les tests exécutés et les artefacts conservés (chemins relatifs à la racine du projet).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Matrice de traçabilité des 8 exigences du projet P21}
+  \label{tab:traceability}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}@{}}
+    \toprule
+    \textbf{Exigence} & \textbf{Couverture technique} & \textbf{Preuves et artefacts} \\
+    \midrule
+    1. Tests de sécurité API & 44 requêtes Postman/Newman + scan ZAP & \texttt{artifacts/postman/newman-results.json}, \texttt{artifacts/zap/zap-report.html} \\
+    2. Authentification JWT & Sondes boîte noire + inspection clé source & Dossier \texttt{02-Auth-JWT}, \texttt{zap-auth-tests.md}, \texttt{lab/vampi-src/config.py:13} \\
+    3. Accès données tiers (BOLA) & Scénarios deux comptes (\texttt{alice} vs \texttt{bob}) & Dossier \texttt{03-BOLA-IDOR}, \texttt{artifacts/zap/zap-bola-tests.md} \\
+    4. Validation des entrées & SQLi, JSON malformé, types, ReDoS potentiel & Dossier \texttt{05-Input-Validation}, \texttt{artifacts/zap/zap-input-tests.md} \\
+    5. API vulnérable Docker & \texttt{erev0s/vampi:latest} sur port 5000 & \texttt{lab/docker-compose.yml} \\
+    6. Postman et OWASP ZAP & Postman GUI + Newman + ZAP 2.17.1 & \texttt{artifacts/postman/postman-gui-run.png}, \texttt{artifacts/zap/zap-report.json} \\
+    7. Lecture doc API par IA & Extraction et analyse de \texttt{/openapi.json} & \texttt{deliverables/surface-api.md}, \texttt{artifacts/openapi/openapi.json} \\
+    8. Liste failles et correctifs & 8 failles confirmées + 1 potentielle + code Python & Chapitre~\ref{chap:findings} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

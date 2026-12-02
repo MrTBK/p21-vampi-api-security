@@ -1,0 +1,30 @@
+\chapter{Comparaison des outils et conclusion}
+
+\section{Postman / Newman vs OWASP ZAP}
+Le tableau~\ref{tab:compare} synthétise la complémentarité observée entre les deux approches durant l'audit.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Complémentarité entre Postman/Newman et OWASP ZAP}
+  \label{tab:compare}
+  \footnotesize
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+    \toprule
+    \textbf{Critère} & \textbf{Postman GUI + Newman} & \textbf{OWASP ZAP 2.17.1} \\
+    \midrule
+    Logique multi-étapes (\gls{BOLA}) & Excellente (jetons croisés + contrôle de persistance) & Nécessite Contexts, Replacer ou requêtes manuelles \\
+    \gls{BOPLA} (\texttt{admin: true}) & Détectée directement via \texttt{/register} + \texttt{/me} & Non détectée par l'Active Scan générique \\
+    \gls{SQLi} à réponse 200 JSON & Détectée sur \texttt{GET /users/v1/' OR 1=1 --} & Manquée par la règle 40018 (408 requêtes) \\
+    Débogueur 500 et \gls{ReDoS} & Non déclenchés par les charges simples & Débogueur révélé en 47~s ; saturation CPU observée sur \texttt{/email} \\
+    En-têtes et hygiène HTTP & Vérification manuelle requise & Alertes immédiates (10021, 10036) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Conclusion}
+L'audit de VAmPI a permis de vérifier l'ensemble des exigences du projet P21 avec des preuves reproductibles :
+\begin{enumerate}
+  \item \textbf{L'authentification ne garantit pas l'autorisation} : des jetons \gls{JWT} correctement signés et vérifiés côté cryptographique (\texttt{HS256}) n'empêchent ni le \gls{BOLA} (\textbf{V02}, \textbf{V03}), ni le \gls{BOPLA} (\textbf{V04}).
+  \item \textbf{La sécurité d'une API dépend de sa configuration et de son code} : une clé \texttt{SECRET\_KEY = 'random'}, un endpoint \texttt{/\_debug} laissé actif et \texttt{debug=True} compromettent l'intégralité du système.
+  \item \textbf{Aucun outil unique ne couvre tout le spectre} : l'analyse préalable de l'OpenAPI assistée par IA, les scénarios métier enchaînés dans Postman/Newman, le fuzzing automatisé d'OWASP ZAP et l'inspection du code source se complètent directement.
+\end{enumerate}
