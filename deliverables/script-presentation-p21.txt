@@ -1,63 +1,269 @@
-SCRIPT DE PRÉSENTATION - PROJET P21 (VAmPI)
-Version 15 slides (presentation-p21-terminal.html)
-Durée totale : environ 10 minutes (avec 2 minutes de démonstration en direct via ./run.sh)
+# SCRIPT DE PRÉSENTATION — PROJET P21 (VAmPI)
+**Version finale améliorée — 15 slides**
+
+**Durée totale : 10 minutes**
+- Med Aziz Tabakh : 2 min 15
+- Wissal Jaafer : 2 min 45
+- Ikbel Matmati : 5 min (dont 2 minutes de démonstration)
+
+---
+
+# PARTIE 1 — MED AZIZ TABAKH
+### Slides 1 à 5 — 2 min 15
+
+### Slide 1 — Introduction (15 secondes)
+
+Bonjour à tous.
+
+Aujourd'hui,  nous allons vous présenter notre audit de sécurité de VAmPI, une application web volontairement vulnérable.
+
+Notre objectif était d'identifier ses failles de sécurité, de tester différentes attaques dans un environnement local et de proposer des solutions pour les corriger.
+
+Nous allons également réaliser trois attaques en direct avec vous.
+
+### Slide 2 — Installation et découverte (35 secondes)
+
+Tout d'abord, voici notre environnement de travail.
+
+Nous avons installé VAmPI dans Docker sur notre propre ordinateur. L'application fonctionne localement à l'adresse `127.0.0.1:5000`.
+
+Sur la deuxième capture, vous pouvez voir Swagger, qui nous permet de visualiser les fonctionnalités de l'API.
+
+Grâce au fichier OpenAPI, nous avons identifié 12 routes et 14 opérations à tester.
+
+À partir de cette documentation, nous avons organisé nos tests autour de quatre axes : l'authentification, les accès entre utilisateurs, les privilèges administrateur et la validation des données envoyées au serveur.
+
+### Slide 3 — Méthodologie et cadre éthique (35 secondes)
+
+Concernant notre méthodologie, tous les tests ont été réalisés dans un environnement Docker isolé, uniquement sur notre machine. Aucun test n'a été effectué sur Internet.
+
+Nous avons utilisé deux outils complémentaires.
+
+Premièrement, Postman et Newman pour exécuter 44 vérifications ciblées, notamment des scénarios entre plusieurs comptes.
+
+Deuxièmement, OWASP ZAP pour effectuer un scan automatique de l'application.
+
+Entre les scénarios, nous utilisons `/createdb` pour réinitialiser la base de données.
+
+Enfin, nous avons également étudié le code source Python pour comprendre l'origine des vulnérabilités.
+
+### Slide 4 — Authentification JWT (40 secondes)
+
+Commençons par l'authentification JWT.
+
+Un JWT est un badge numérique qui permet au serveur de vérifier l'identité d'un utilisateur.
+
+Dans nos premiers tests Postman, nous avons constaté que le serveur bloque correctement les requêtes sans badge ou avec un badge modifié. Il renvoie une erreur HTTP 401.
+
+Cependant, en examinant le fichier `config.py`, nous avons découvert un problème beaucoup plus important : la clé secrète utilisée pour signer les badges est simplement `random`.
+
+À partir de cette clé, nous avons pu fabriquer un badge valide avec les droits administrateur.
+
+Nous avons ensuite utilisé ce badge pour supprimer un compte utilisateur.
+
+C'est notre première vulnérabilité confirmée : V01.
+
+### Slide 5 — Transition (10 secondes)
+
+La conclusion de cette première partie est simple : le mécanisme JWT fonctionne, mais son secret est trop faible et exposé dans le code.
 
 
-PARTIE 1 : MED AZIZ TABAKH (SLIDES 1 À 5)
+---
 
-Slide 1 (20 secondes)
-Bonjour à tous. Aujourd'hui, avec Wissal et Ikbel, nous présentons notre audit de sécurité sur VAmPI, une application web volontairement fragile. Nous l'avons installée sur notre propre ordinateur pour trouver ses failles, lancer 3 attaques en direct avec ./run.sh, et expliquer comment les corriger.
+# PARTIE 2 — WISSAL JAAFER
+### Slides 6 à 10 — 2 min 45
 
-Slide 2 (40 secondes)
-Voici la preuve que l'application tourne bien chez nous dans Docker, à l'adresse locale 127.0.0.1:5000. Sur la deuxième capture, on voit Swagger : c'est le menu officiel qui liste les 12 adresses et les 14 actions possibles. À partir de cette carte, nous avons préparé 4 axes de tests : les badges de connexion, l'accès entre comptes, le rôle admin et les textes malveillants.
+### Slide 6 — BOLA : accès entre comptes (40 secondes)
 
-Slide 3 (45 secondes)
-Sur le plan éthique, tout reste dans une boîte isolée sur notre PC, jamais sur Internet. Nous avons utilisé deux outils complémentaires : Postman pour lancer nos 44 tests ciblés, et OWASP ZAP comme scanner automatique. L'adresse /createdb remet les comptes à zéro après chaque preuve, et nous avons lu les fichiers Python pour confirmer chaque cause. Je fais les Slides 1 à 5, Wissal fait les Slides 6 à 10, et Ikbel finit avec les Slides 11 à 15.
+Merci Aziz.
 
-Slide 4 (45 secondes)
-Voici la première famille de tests : la connexion par badge, appelée JWT. Dans Postman, quand on envoie des requêtes sans badge ou avec un badge modifié, le serveur bloque bien l'accès avec une erreur 401. Mais en ouvrant le fichier config.py, on découvre que le mot secret qui sert à signer tous les badges est simplement le mot 'random'. Avec ce mot lu dans le code, nous avons fabriqué un vrai badge administrateur et réussi à supprimer un compte.
+La deuxième famille concerne une vulnérabilité appelée BOLA, ou Broken Object Level Authorization.
 
-Slide 5 (15 secondes - transition)
-En résumé sur cette première partie : le verrou JWT tient bien, mais la clé secrète est posée en clair sous le paillasson. Je passe maintenant la parole à Wissal pour voir ce qui se passe quand on vise le compte d'un autre.
+Elle apparaît lorsqu'un utilisateur connecté peut accéder aux données d'un autre utilisateur sans autorisation.
 
+Pour démontrer cette faille, nous avons utilisé deux comptes : Alice et Bob.
 
-PARTIE 2 : WISSAL JAAFER (SLIDES 6 À 10)
+Alice se connecte normalement avec son propre badge valide. Mais lorsqu'elle remplace le nom de son compte par celui de Bob dans une URL, le serveur ne vérifie pas correctement la propriété de la ressource.
 
-Slide 6 (50 secondes)
-Merci Aziz. La deuxième famille s'appelle BOLA : c'est quand un utilisateur connecté accède aux données d'un autre. Ici, Alice se connecte normalement avec son propre badge valide, puis met le nom de Bob dans l'adresse internet. Comme le serveur oublie de vérifier si Alice est bien la propriétaire, elle lit le livre secret de Bob et change le mot de passe de Bob pour prendre son compte. En bas à droite, on note deux contrôles qui ont résisté : Alice n'a pas pu changer l'email de Bob, ni supprimer son compte.
+Résultat : Alice peut consulter le livre privé de Bob et même modifier son mot de passe pour prendre le contrôle de son compte.
 
-Slide 7 (45 secondes)
-Nous avons aussi prouvé deux autres failles critiques très simples à exploiter. D'abord V04 : au moment de créer un nouveau compte sur /register, ajouter "admin": true suffit pour obtenir les droits administrateur gratuits. Ensuite V05 : la page /users/v1/_debug est ouverte au public sans connexion et affiche tous les comptes avec les mots de passe en clair.
+Cependant, deux opérations ont résisté : Alice n'a pas pu modifier l'adresse email de Bob ni supprimer son compte.
 
-Slide 8 (50 secondes)
-La troisième famille teste ce qu'on tape dans les champs. Si on tape du code SQL comme ' OR 1=1 -- dans l'adresse pour chercher un utilisateur, la base de données se fait piéger et renvoie le premier compte du site (name1). C'est la faille V06. Par contre, la page de connexion résiste et les 15 tests avec des données invalides sont bloqués en erreur 400. Pour V09 sur l'email, le processeur a chauffé sous ZAP, mais un test isolé répond en 0,1 seconde : par honnêteté, on la garde donc comme potentielle.
+### Slide 7 — Privilèges administrateur et fuite de données (35 secondes)
 
-Slide 9 (35 secondes)
-Voici le bilan chiffré de tous nos tests : 8 failles prouvées dont 5 critiques, plus 1 potentielle. Sur nos 44 vérifications Postman, 0 échec : 21 préparent la base, 15 montrent des attaques bien bloquées par le serveur, et 8 prouvent directement 6 failles, complétées par V01 et V07.
+Nous avons ensuite identifié deux autres vulnérabilités importantes.
 
-Slide 10 (15 secondes - transition)
-Pour résumer ma partie : un compte honnête suffit pour voler un voisin si le serveur oublie de vérifier qui possède la donnée. Je laisse la parole à Ikbel pour le tableau final, la démo ./run.sh et les corrections.
+La première, V04, concerne l'inscription.
 
+Normalement, un utilisateur qui crée un compte doit recevoir des droits standards.
 
-PARTIE 3 : IKBEL MATMATI (SLIDES 11 À 15)
+Mais nous avons découvert qu'en ajoutant simplement le champ `"admin": true` dans la requête d'inscription, le serveur accepte de créer un compte administrateur.
 
-Slide 11 (30 secondes)
-Merci Wissal. Voici la première moitié du tableau demandé avec l'attaque envoyée, le résultat obtenu, l'impact CID et la correction simple pour V01, V02 et V03. En sécurité, C veut dire Confidentialité (on lit un secret), I veut dire Intégrité (on modifie une donnée), et D veut dire Disponibilité (on peut supprimer ou bloquer le service).
+La deuxième, V05, concerne une page de débogage accessible publiquement.
 
-Slide 12 (30 secondes)
-Voici la suite du tableau pour V04, V05 et V06. Juste en bas, on retrouve nos 3 autres failles : la page d'erreur Werkzeug qui fuit du code Python (V07), la liste publique des comptes (V08) et le ralentissement potentiel sur l'email (V09).
+En visitant `/users/v1/_debug` sans même être connecté, nous pouvons récupérer des informations sur les utilisateurs, notamment leurs mots de passe stockés en clair.
 
-Slide 13 (40 secondes + 2 minutes de démo)
-Pourquoi deux outils ? Postman joue l'histoire entre Alice et Bob et trouve BOLA, BOPLA et la SQLi que ZAP avait ratée. ZAP scanne tout en 47 secondes et repère la page d'erreur Werkzeug et les en-têtes manquants, même s'il faut trier ses fausses alertes.
+Ces deux problèmes représentent des risques importants pour la sécurité de l'application.
 
-Pendant la démo en direct (lancer ./run.sh dans le terminal) :
-Je lance ./run.sh, qui démarre Docker automatiquement et exécute nos 3 attaques en direct :
-1. D'abord /users/v1/_debug sans connexion : on voit tous les mots de passe en clair.
-2. Ensuite /books/v1/bobSecretBook avec le badge d'Alice : le serveur renvoie le secret privé de Bob.
-3. Enfin ' OR 1=1 -- dans /users/v1/ : la base renvoie name1 sans le connaître.
+### Slide 8 — Injection SQL et validation des données (40 secondes)
 
-Slide 14 (40 secondes)
-Pour conclure, la leçon principale est simple : être connecté montre qui vous êtes, mais ne donne pas tous les droits. En urgence P0 : cacher une longue clé secrète, vérifier le propriétaire sur chaque action, interdire admin=true, chiffrer les mots de passe et protéger le SQL. En P1 : supprimer /_debug, couper debug=True, valider les emails et activer HTTPS.
+Passons maintenant à la validation des données envoyées au serveur.
 
-Slide 15 (30 secondes)
-Enfin, cette annexe montre les 5 questions exactes posées à l'assistant IA pour lire la carte OpenAPI, repérer les cibles, organiser nos 44 tests et vérifier nos preuves sans erreur. Merci pour votre attention, nous sommes prêts pour vos questions.
+Nous avons découvert une injection SQL, appelée V06.
+
+En utilisant une entrée spécialement construite contenant `' OR 1=1 --` dans l'adresse de recherche d'un utilisateur, nous avons réussi à modifier la logique de la requête SQL.
+
+La base de données retourne alors un utilisateur, `name1`, sans que nous ayons besoin de connaître son nom.
+
+En revanche, tous nos tests n'ont pas réussi.
+
+La page de connexion résiste à nos tentatives d'injection SQL et les tests avec des données JSON invalides sont rejetés.
+
+Nous avons également étudié une possible vulnérabilité ReDoS sur le champ email.
+
+ZAP a observé une utilisation élevée du processeur, mais notre test isolé a répondu en seulement 0,106 seconde.
+
+Nous avons donc préféré classer V09 comme potentielle plutôt que de présenter une faille non confirmée.
+
+### Slide 9 — Bilan des tests (35 secondes)
+
+Voici maintenant les résultats globaux de notre audit.
+
+Nous avons identifié huit vulnérabilités confirmées et une vulnérabilité potentielle.
+
+Parmi les vulnérabilités confirmées, cinq sont critiques, deux sont élevées et une est de niveau moyen.
+
+Concernant Postman et Newman, les 44 vérifications se répartissent en trois catégories : 21 étapes de préparation, 15 tests d'attaques correctement bloquées et 8 vérifications qui démontrent directement des vulnérabilités.
+
+Les vulnérabilités V01 et V07 ont également été confirmées séparément grâce à l'analyse du code source et aux résultats du scanner.
+
+Enfin, OWASP ZAP a généré 171 alertes initiales, que nous avons filtrées pour retenir 34 alertes pertinentes.
+
+### Slide 10 — Transition (15 secondes)
+
+Pour résumer, notre audit montre qu'un utilisateur correctement connecté peut quand même accéder aux données d'un autre si le serveur ne vérifie pas ses autorisations.
+
+Je laisse maintenant la parole à Ikbel pour présenter le tableau des vulnérabilités, comparer les outils et réaliser notre démonstration en direct.
+
+---
+
+# PARTIE 3 — IKBEL MATMATI
+### Slides 11 à 15 — 5 minutes, démonstration comprise
+
+### Slide 11 — Tableau des vulnérabilités (45 secondes)
+
+Merci Wissal.
+
+Nous arrivons maintenant à la synthèse technique de notre audit.
+
+Ce tableau présente les trois premières vulnérabilités, avec la requête envoyée, le résultat obtenu, l'impact sur la sécurité et la correction proposée.
+
+Nous utilisons le modèle CID pour évaluer les conséquences.
+
+C signifie Confidentialité : des informations privées peuvent être consultées.
+
+I signifie Intégrité : des données peuvent être modifiées sans autorisation.
+
+D signifie Disponibilité : le fonctionnement du service peut être perturbé ou compromis.
+
+Par exemple, V01 affecte les trois critères, car un attaquant peut obtenir les droits administrateur et supprimer des comptes.
+
+Pour V02, la modification non autorisée du mot de passe affecte la confidentialité et l'intégrité.
+
+Pour V03, le problème concerne principalement la confidentialité, puisque le livre privé de Bob devient accessible à Alice.
+
+### Slide 12 — Suite du tableau (40 secondes)
+
+Voici la deuxième partie du tableau, qui présente les vulnérabilités V04 à V09.
+
+V04 permet d'obtenir des droits administrateur pendant l'inscription.
+
+V05 expose des informations sensibles, notamment des mots de passe en clair.
+
+V06 permet de manipuler une requête SQL.
+
+Nous avons également identifié trois autres problèmes.
+
+V07 concerne une fuite d'informations techniques à travers une erreur Werkzeug.
+
+V08 expose publiquement la liste des utilisateurs.
+
+Enfin, V09 correspond à un possible ralentissement lié à la validation des emails.
+
+Comme Wissal l'a expliqué, V09 reste potentielle, car nous n'avons pas réussi à reproduire un ralentissement significatif lors d'un test isolé.
+
+### Slide 13 — Comparaison des outils et démonstration (2 min 35)
+
+Avant la démonstration, expliquons rapidement pourquoi nous avons utilisé deux outils.
+
+Postman nous a permis de construire des scénarios précis entre Alice et Bob. Il est particulièrement utile pour tester les autorisations et les comportements de l'API.
+
+OWASP ZAP, de son côté, effectue automatiquement un scan de sécurité. Il a notamment détecté des problèmes liés à Werkzeug et aux en-têtes HTTP manquants.
+
+Le scan a duré environ 47 secondes.
+
+Cependant, ZAP ne remplace pas les tests manuels : certaines vulnérabilités, comme BOLA et notre injection SQL, ont nécessité des scénarios spécifiques avec Postman.
+
+**DÉMONSTRATION EN DIRECT — environ 2 minutes**
+
+Maintenant, passons à la démonstration.
+
+Nous avons préparé un script appelé `./run.sh` qui démarre automatiquement notre environnement Docker et exécute trois attaques représentatives de notre audit.
+
+**Première attaque : la page Debug.**
+
+Nous envoyons une requête vers `/users/v1/_debug` sans fournir de badge d'authentification.
+
+Comme vous pouvez le voir, le serveur répond avec HTTP 200 et expose des informations sensibles, notamment des mots de passe en clair.
+
+Cela démontre la vulnérabilité V05.
+
+**Deuxième attaque : accès au compte de Bob.**
+
+Cette fois, nous utilisons le badge valide d'Alice pour demander le livre privé de Bob, à l'adresse `/books/v1/bobSecretBook`.
+
+Le serveur accepte la requête et retourne le contenu privé de Bob.
+
+Cela confirme la vulnérabilité BOLA, V03.
+
+**Troisième attaque : injection SQL.**
+
+Enfin, nous envoyons une entrée SQL spécialement construite : `' OR 1=1 --`.
+
+Le serveur retourne l'utilisateur `name1`, ce qui démontre que notre entrée a modifié la requête SQL.
+
+C'est la vulnérabilité V06.
+
+Ces trois démonstrations confirment concrètement les problèmes que nous avons identifiés pendant notre audit.
+
+### Slide 14 — Conclusion et corrections (45 secondes)
+
+Pour conclure, la principale leçon de notre audit est la suivante :
+
+Être authentifié ne signifie pas avoir accès à toutes les ressources.
+
+Un serveur doit toujours vérifier non seulement l'identité de l'utilisateur, mais également les actions qu'il est autorisé à effectuer.
+
+Nous proposons deux niveaux de priorité.
+
+En priorité P0, il faut remplacer la clé JWT faible par un secret long et sécurisé, vérifier la propriété des ressources à chaque opération, empêcher l'attribution des droits administrateur pendant l'inscription et sécuriser les requêtes SQL.
+
+Il faut également hacher les mots de passe avec un algorithme adapté, comme Argon2 ou bcrypt.
+
+En priorité P1, il faut supprimer les routes de débogage, désactiver le mode debug en production, renforcer la validation des emails et activer HTTPS.
+
+L'objectif est de corriger les vulnérabilités avant toute mise en production de l'application.
+
+### Slide 15 — Annexe IA et remerciements (15 secondes)
+
+Enfin, cette dernière slide présente les cinq questions que nous avons posées à un assistant IA pendant notre travail.
+
+Nous l'avons utilisé pour comprendre la documentation OpenAPI, identifier les routes sensibles, organiser nos tests et analyser certaines observations.
+
+Cependant, les résultats ont été vérifiés avec Postman, ZAP et le code source de l'application.
+
+Merci pour votre attention. Nous sommes maintenant prêts à répondre à vos questions.
+
+---
+
+# FIN DE LA PRÉSENTATION
