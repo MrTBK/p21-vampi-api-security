@@ -6,9 +6,10 @@ Audit de sécurité applicative réalisé sur l'API REST volontairement vulnéra
 
 ## Livrables principaux
 
-- **Présentation PowerPoint (12 diapositives)** : `deliverables/presentation-p21-final.pptx`
-- **Présentation web interactive (Cobalt Grid)** : `deliverables/presentation-p21-final.html` (+ `deliverables/presentation-p21-final-assets/`)
-- **Présentation exportée en PDF (12 pages, 16:9)** : `deliverables/presentation-p21-final.pdf`
+- **Présentation web interactive (15 diapositives, Terminal Green)** : `deliverables/presentation-p21-terminal.html` (+ `deliverables/presentation-p21-final-assets/`)
+- **Présentation exportée en PDF (15 pages, 16:9)** : `deliverables/presentation-p21-terminal.pdf`
+- **Script oral et guide** : `deliverables/script-presentation-p21.txt`, `deliverables/guide-complet-p21.md`
+- **Démo automatique en direct** : `./run.sh` (`lab/demo_live.py`)
 - **Rapport technique LaTeX (30 pages)** : `deliverables/rapport-securite-p21-final.pdf` (sources dans `deliverables/rapport-securite-p21-final.tex` et `deliverables/latex-final/`)
 
 ## Synthèse des résultats vérifiés
