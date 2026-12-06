@@ -643,7 +643,7 @@
         <main class="deck-stage" id="deckStage">
 
             <!-- SLIDE 01 : COUVERTURE & ÉQUIPE (3 ÉTUDIANTS) -->
-            <section class="slide active visible" data-note="[Orateur 1 — Med Aziz Tabakh] Bonjour. Voici l'audit de sécurité réalisé dans le cadre du projet P21 sur l'API REST vulnérable VAmPI, avec Wissal Jaafer et Ikbel Matmati. Nous présenterons pendant 10 minutes le laboratoire Docker, les trois familles de failles avec preuves et démonstration en direct, le tableau CID, la comparaison ZAP/Postman et l'annexe IA.">
+            <section class="slide active visible" data-note="[Med Aziz Tabakh] Bonjour à tous. Pour le projet P21, nous avons testé la sécurité d'une application web appelée VAmPI, installée en local sur notre ordinateur. En 10 minutes, nous allons vous montrer le labo de test, les failles trouvées, une courte démo en direct et comment corriger ces erreurs.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -651,16 +651,16 @@
 
                 <div class="frame">
                     <header class="s1-top">
-                        <span class="mono-tag">PROJET P21 — SÉCURITÉ D’UNE API VULNÉRABLE</span>
+                        <span class="mono-tag">PROJET P21 — SÉCURITÉ D’UNE API</span>
                         <span class="mono-tag">10 MIN EXPOSÉ + DÉMO &nbsp;|&nbsp; 5 MIN QUESTIONS</span>
                         <span class="mono-tag">2 DÉCEMBRE 2026</span>
                     </header>
 
                     <div class="s1-main">
                         <div>
-                            <div class="micro-soft reveal d1">[01] Évaluation locale Docker &nbsp;/&nbsp; OWASP API Security Top 10 (2023)</div>
+                            <div class="micro-soft reveal d1">[01] Test en local sous Docker &nbsp;/&nbsp; Référentiel OWASP API 2023</div>
                             <h1 class="s1-hero-title reveal d2" data-editable>Audit d’une API<br>vulnérable : <em>VAmPI</em></h1>
-                            <p class="s1-desc reveal d3" data-editable>Installation locale sous Docker, exploration OpenAPI 3.0.1 assistée par IA, batterie de 44 requêtes Postman/Newman et scan actif OWASP ZAP 2.17.1.</p>
+                            <p class="s1-desc reveal d3" data-editable>Application volontairement fragile, installée sur notre PC pour trouver et expliquer ses failles de sécurité.</p>
 
                             <div class="s1-strip reveal d4">
                                 <div class="s1-cell">
@@ -668,15 +668,15 @@
                                     <div class="s1-val" style="font-size:26px;font-family:var(--font-body);font-weight:500;" data-editable>Med Aziz Tabakh<br>Wissal Jaafer • Ikbel Matmati</div>
                                 </div>
                                 <div class="s1-cell">
-                                    <div class="micro-soft">Cible &amp; Surface</div>
+                                    <div class="micro-soft">Actions testées</div>
                                     <div class="s1-val">14 routes</div>
                                 </div>
                                 <div class="s1-cell">
-                                    <div class="micro-soft">Postman &amp; ZAP</div>
-                                    <div class="s1-val">44 tests / 34 ZAP</div>
+                                    <div class="micro-soft">Tests lancés</div>
+                                    <div class="s1-val">44 Postman / 34 ZAP</div>
                                 </div>
                                 <div class="s1-cell">
-                                    <div class="micro-soft">Failles établies</div>
+                                    <div class="micro-soft">Failles trouvées</div>
                                     <div class="s1-val">8 + 1 pot.</div>
                                 </div>
                             </div>
@@ -713,7 +713,7 @@
             </section>
 
             <!-- SLIDE 02 : OBJECTIF + CAPTURE OBLIGATOIRE API INSTALLÉE (§1) -->
-            <section class="slide" data-note="[Med Aziz Tabakh] Voici la preuve de l'API installée en local sur notre machine : le conteneur Docker erev0s/vampi:latest écoute exclusivement sur 127.0.0.1:5000, répond en HTTP 200 avec le drapeau vulnerable=1, et expose son contrat OpenAPI sur /openapi.json et Swagger /ui/. À partir de cette documentation, l'IA nous a aidés à structurer nos 4 axes de tests.">
+            <section class="slide" data-note="[Med Aziz Tabakh] Voici la preuve que VAmPI tourne bien sur notre PC dans Docker, à l'adresse locale 127.0.0.1:5000. La deuxième image montre Swagger, c'est le menu officiel de l'application avec ses 14 actions possibles. Grâce à cette carte, nous avons préparé 4 groupes de tests : la connexion, le vol de compte entre utilisateurs, le rôle admin et les textes dangereux.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -722,10 +722,10 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Étape 1 &amp; 2 — Déploiement local &amp; Documentation OpenAPI</span>
-                            <h2 class="headline" data-editable>API VAmPI installée sous Docker et surface ciblée</h2>
+                            <span class="micro-soft">Étape 1 &amp; 2 — Installation locale et carte du site</span>
+                            <h2 class="headline" data-editable>VAmPI installée en local : nos 4 axes de test</h2>
                         </div>
-                        <span class="mono-tag">127.0.0.1:5000 • HTTP 200 OK</span>
+                        <span class="mono-tag">127.0.0.1:5000 • EN LIGNE (200)</span>
                     </div>
 
                     <div class="s2-grid">
@@ -733,29 +733,29 @@
                             <div class="axe-row">
                                 <div class="axe-num">01</div>
                                 <div>
-                                    <div class="row-headline">Authentification JWT</div>
-                                    <p class="body-txt" style="margin-top:6px;">Tester l'absence de jeton, alg=none, payload altéré et secret serveur (config.py).</p>
+                                    <div class="row-headline">Connexion par badge (JWT)</div>
+                                    <p class="body-txt" style="margin-top:6px;">Vérifier si on peut entrer sans badge ou avec un faux badge.</p>
                                 </div>
                             </div>
                             <div class="axe-row">
                                 <div class="axe-num">02</div>
                                 <div>
-                                    <div class="row-headline">Contrôle d’accès BOLA / IDOR</div>
-                                    <p class="body-txt" style="margin-top:6px;">Accès croisé Alice sur les livres privés et mots de passe de Bob.</p>
+                                    <div class="row-headline">Accès au compte d’un autre (BOLA)</div>
+                                    <p class="body-txt" style="margin-top:6px;">Voir si Alice peut lire ou modifier les données privées de Bob.</p>
                                 </div>
                             </div>
                             <div class="axe-row">
                                 <div class="axe-num">03</div>
                                 <div>
-                                    <div class="row-headline">BOPLA &amp; Exposition</div>
-                                    <p class="body-txt" style="margin-top:6px;">Élévation admin: true à l'inscription et fuite publique sur /_debug.</p>
+                                    <div class="row-headline">Rôle admin et fuite de données</div>
+                                    <p class="body-txt" style="margin-top:6px;">Tester l'inscription en admin et la page cachée /_debug.</p>
                                 </div>
                             </div>
                             <div class="axe-row">
                                 <div class="axe-num">04</div>
                                 <div>
-                                    <div class="row-headline">Validation des entrées</div>
-                                    <p class="body-txt" style="margin-top:6px;">Injection SQL, schémas JSON malformés, types invalides et ReDoS potentiel.</p>
+                                    <div class="row-headline">Textes malveillants et pannes</div>
+                                    <p class="body-txt" style="margin-top:6px;">Envoyer du code SQL, des données cassées et des textes longs.</p>
                                 </div>
                             </div>
                         </div>
@@ -763,15 +763,15 @@
                         <div class="docker-proofs reveal d2">
                             <div class="proof-box">
                                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                                    <span class="tag-solid">Capture 1 — Docker &amp; curl /</span>
-                                    <span class="mono-tag">vampi-p21 Up • HTTP 200 vulnerable=1</span>
+                                    <span class="tag-solid">Capture 1 — Serveur Docker lancé</span>
+                                    <span class="mono-tag">vampi-p21 actif • vulnerable=1</span>
                                 </div>
                                 <img src="presentation-p21-final-assets/vampi-docker-terminal.png" alt="Terminal Docker et réponse HTTP 200 VAmPI" class="shot-frame" style="height:245px;object-fit:contain;">
                             </div>
                             <div class="proof-box">
                                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                                    <span class="tag-outline">Capture 2 — Swagger UI (/ui/)</span>
-                                    <span class="mono-tag">/openapi.json • 12 chemins • 14 opérations</span>
+                                    <span class="tag-outline">Capture 2 — Menu de l’API (Swagger /ui/)</span>
+                                    <span class="mono-tag">/openapi.json • 12 adresses • 14 actions</span>
                                 </div>
                                 <img src="presentation-p21-final-assets/vampi-swagger-ui.png" alt="Interface Swagger UI de VAmPI en local" class="shot-frame" style="height:245px;object-fit:contain;">
                             </div>
@@ -781,7 +781,7 @@
             </section>
 
             <!-- SLIDE 03 : ARCHITECTURE ISOLÉE & RÉPARTITION ÉQUIPE (10 MIN + DÉMO) -->
-            <section class="slide" data-note="[Med Aziz Tabakh] Sur le plan éthique, tous nos tests sont restés confinés au conteneur Docker local 127.0.0.1:5000. Nous avons vérifié l'endpoint /createdb dans main.py:6-12 pour réinitialiser la base SQLite après chaque scénario destructif. En bas figure la répartition de parole pour notre soutenance de 10 minutes avec démonstration en direct.">
+            <section class="slide" data-note="[Med Aziz Tabakh — Slides 1 à 4] Pour respecter la règle éthique, tout reste dans une boîte fermée sur notre PC, jamais sur Internet. On utilise deux outils : Postman pour nos 44 tests ciblés, et OWASP ZAP comme scanner automatique. Quand un test modifie la base, /createdb la remet à neuf. En bas, notre répartition : moi pour les slides 1 à 4, Wissal pour les slides 5 à 8, et Ikbel pour les slides 9 à 12.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -790,8 +790,8 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Isolation éthique &amp; Organisation</span>
-                            <h2 class="headline" data-editable>Architecture du banc d’essai et rôles du groupe</h2>
+                            <span class="micro-soft">Cadre éthique &amp; Organisation</span>
+                            <h2 class="headline" data-editable>Tests isolés en local et rôles du groupe</h2>
                         </div>
                         <span class="mono-tag">DOCKER 29.10.1 &nbsp;•&nbsp; COMPOSE 5.8.1</span>
                     </div>
@@ -800,58 +800,58 @@
                         <div class="arch-col-stack">
                             <div class="arch-node">
                                 <span class="tag-solid" style="margin-bottom:10px;">Postman 12.39 + Newman 6.1</span>
-                                <div class="row-headline">44 requêtes typées</div>
-                                <p class="body-txt" style="margin-top:6px;">Tests multi-comptes et assertions [CONFIRMED] / [REJECTED].</p>
+                                <div class="row-headline">44 tests ciblés</div>
+                                <p class="body-txt" style="margin-top:6px;">Scénarios entre deux comptes et preuves automatiques.</p>
                             </div>
                             <div class="arch-node">
                                 <span class="tag-outline" style="margin-bottom:10px;">OWASP ZAP 2.17.1</span>
-                                <div class="row-headline">Démon API REST</div>
-                                <p class="body-txt" style="margin-top:6px;">Active Scan (22 URLs, /createdb exclu) et requêtes manuelles.</p>
+                                <div class="row-headline">Scanner automatique</div>
+                                <p class="body-txt" style="margin-top:6px;">Teste toutes les routes en masse (/createdb exclu).</p>
                             </div>
                         </div>
 
                         <div class="arch-arrow"><span>→</span><span>→</span></div>
 
                         <div class="arch-center invert-block">
-                            <div class="micro" style="margin-bottom:12px;">Conteneur local jetable</div>
-                            <div class="row-headline" style="font-size:40px;margin-bottom:12px;">VAmPI REST API</div>
-                            <div class="mono-tag" style="margin-bottom:14px;">127.0.0.1:5000 &nbsp;•&nbsp; Flask + SQLite</div>
-                            <p class="body-txt">Aucun test hors machine locale (règle éthique respectée).</p>
+                            <div class="micro" style="margin-bottom:12px;">Boîte isolée sur notre PC</div>
+                            <div class="row-headline" style="font-size:40px;margin-bottom:12px;">Application VAmPI</div>
+                            <div class="mono-tag" style="margin-bottom:14px;">127.0.0.1:5000 &nbsp;•&nbsp; Python + SQLite</div>
+                            <p class="body-txt">Aucun test sur Internet : 100 % local.</p>
                         </div>
 
                         <div class="arch-arrow"><span>→</span></div>
 
                         <div class="arch-col-stack">
                             <div class="arch-node">
-                                <div class="micro-soft" style="margin-bottom:8px;">Isolation /createdb</div>
-                                <p class="body-txt">main.py:6-12 réinitialise les 3 comptes initiaux uniquement après archivage des preuves.</p>
+                                <div class="micro-soft" style="margin-bottom:8px;">Remise à zéro propre</div>
+                                <p class="body-txt">/createdb (main.py:6-12) remet les 3 comptes initiaux après chaque preuve.</p>
                             </div>
                             <div class="arch-node">
-                                <div class="micro-soft" style="margin-bottom:8px;">Code source inspecté</div>
-                                <p class="body-txt">Vérification boîte blanche dans config.py, users.py et models/.</p>
+                                <div class="micro-soft" style="margin-bottom:8px;">Lecture du code Python</div>
+                                <p class="body-txt">Vérification directe dans config.py, users.py et models/.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="roles-strip reveal d2">
                         <div class="role-cell">
-                            <div class="micro-soft">1. Med Aziz Tabakh (~3 min)</div>
-                            <p class="body-txt" style="margin-top:6px;">Labo Docker, documentation OpenAPI IA, authentification JWT et démo live.</p>
+                            <div class="micro-soft">1. Med Aziz Tabakh (Slides 1–4)</div>
+                            <p class="body-txt" style="margin-top:6px;">Labo Docker, menu OpenAPI, sécurité et faille du badge.</p>
                         </div>
                         <div class="role-cell">
-                            <div class="micro-soft">2. Wissal Jaafer (~3,5 min)</div>
-                            <p class="body-txt" style="margin-top:6px;">Failles BOLA/IDOR, BOPLA admin, exposition /_debug et validation des entrées.</p>
+                            <div class="micro-soft">2. Wissal Jaafer (Slides 5–8)</div>
+                            <p class="body-txt" style="margin-top:6px;">Vol de compte (BOLA), /_debug, SQL et bilan chiffré.</p>
                         </div>
                         <div class="role-cell">
-                            <div class="micro-soft">3. Ikbel Matmati (~3,5 min)</div>
-                            <p class="body-txt" style="margin-top:6px;">Tableau des failles CID, comparaison ZAP vs Postman et plan de correction P0/P1.</p>
+                            <div class="micro-soft">3. Ikbel Matmati (Slides 9–12)</div>
+                            <p class="body-txt" style="margin-top:6px;">Tableau CID, ZAP vs Postman, démo, conclusion et IA.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- SLIDE 04 : FAMILLE 1 — AUTHENTIFICATION JWT (AVEC CAPTURE) -->
-            <section class="slide" data-note="[Med Aziz Tabakh] Première famille : l'authentification JWT. En boîte noire dans Postman, l'API rejette bien en HTTP 401 les requêtes sans jeton, avec alg=none ou charge utile altérée, car PyJWT impose HS256. Mais l'inspection du fichier config.py révèle une clé secrète codée en dur : 'random'. En forgeant un jeton admin avec cette clé, on obtient les droits administrateur complets (V01).">
+            <section class="slide" data-note="[Med Aziz Tabakh — Fin partie 1] Première famille : le badge de connexion (JWT). Le serveur refuse bien les requêtes sans badge ou avec un badge trafiqué (401). Mais dans config.py, le mot secret qui signe les badges est juste 'random'. Avec ce mot, on fabrique un faux badge admin et on supprime un compte. Je passe maintenant la parole à Wissal pour la suite des failles.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -860,45 +860,45 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Famille 1 (§3) — Authentification par jeton</span>
-                            <h2 class="headline" data-editable>JWT : la signature tient, la clé secrète casse</h2>
+                            <span class="micro-soft">Famille 1 (§3) — Sécurité de la connexion</span>
+                            <h2 class="headline" data-editable>Connexion : le badge tient, le secret est faible</h2>
                         </div>
-                        <span class="mono-tag">API2:2023 BROKEN AUTHENTICATION • V01</span>
+                        <span class="mono-tag">API2:2023 BROKEN AUTH • V01</span>
                     </div>
 
                     <div class="fam-split">
                         <div class="lane-col reveal d1">
                             <div class="lane-card">
-                                <div style="display:flex;justify-content:space-between;"><span class="micro-soft">01 Nominal</span><span class="tag-outline">HTTP 200 OK</span></div>
-                                <div class="row-headline">Jeton valide (tokenA)</div>
-                                <p class="body-txt">GET /me retourne le profil d'Alice avec {"admin": false}.</p>
+                                <div style="display:flex;justify-content:space-between;"><span class="micro-soft">01 Cas normal</span><span class="tag-outline">HTTP 200 OK</span></div>
+                                <div class="row-headline">Badge valide (Alice)</div>
+                                <p class="body-txt">GET /me lit le badge et affiche le profil normal d'Alice.</p>
                             </div>
                             <div class="lane-card">
-                                <div style="display:flex;justify-content:space-between;"><span class="micro-soft">02 Boîte noire Postman</span><span class="tag-outline">HTTP 401 Rejeté</span></div>
-                                <div class="row-headline">Absent, alg=none, altéré</div>
-                                <p class="body-txt">PyJWT impose algorithms=["HS256"] (user_model.py:48) et bloque ces sondes.</p>
+                                <div style="display:flex;justify-content:space-between;"><span class="micro-soft">02 Attaques bloquées</span><span class="tag-outline">HTTP 401 Refusé</span></div>
+                                <div class="row-headline">Badge absent ou trafiqué</div>
+                                <p class="body-txt">Le serveur bloque bien les faux badges et les signatures vides.</p>
                             </div>
                             <div class="lane-card invert-block">
-                                <div style="display:flex;justify-content:space-between;"><span class="micro">03 Boîte blanche + Forge</span><span class="tag-outline">HTTP 200 Admin !</span></div>
-                                <div class="row-headline">Clé 'random' (config.py:13)</div>
-                                <p class="body-txt">Signature locale avec b"random" et sub="admin" -> DELETE /users/v1/name2 réussi.</p>
+                                <div style="display:flex;justify-content:space-between;"><span class="micro">03 Code lu + Faux badge</span><span class="tag-outline">HTTP 200 Admin !</span></div>
+                                <div class="row-headline">Secret 'random' (config.py:13)</div>
+                                <p class="body-txt">En signant avec 'random', on crée un badge admin et on supprime un compte.</p>
                             </div>
                         </div>
 
                         <div class="cap-col reveal d2">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
-                                <span class="tag-solid">Capture — Famille Authentification JWT</span>
+                                <span class="tag-solid">Capture — Famille Connexion (JWT)</span>
                                 <span class="mono-tag">02-Auth-JWT (#08–#12 + V01)</span>
                             </div>
                             <img src="presentation-p21-final-assets/proof-family-auth.png" alt="Preuves authentification JWT Postman Newman" class="shot-frame" style="background:#0d1322;">
-                            <p class="mono-tag">Note : un test HTTP ne prouve pas un secret faible ; V01 est établie dans config.py:13 puis forgée en direct.</p>
+                            <p class="mono-tag">Un test réseau seul ne voit pas un secret faible : trouvé dans config.py:13 puis prouvé en direct.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- SLIDE 05 : FAMILLE 2 — BOLA / IDOR (AVEC CAPTURE) -->
-            <section class="slide" data-note="[Wissal Jaafer] Deuxième famille : BOLA/IDOR. Alice se connecte avec son propre jeton valide, puis cible Bob dans l'URL : elle lit le secret privé bobSecretBook en HTTP 200 et écrase le mot de passe de Bob en HTTP 204 avant de se connecter à sa place. La capture confirme ces deux exploitations (V02 et V03), tandis que PUT /email et DELETE par un non-admin ont résisté.">
+            <section class="slide" data-note="[Wissal Jaafer] Deuxième famille : l'accès au compte d'un autre, appelé BOLA ou IDOR. Ici, Alice se connecte normalement avec son propre badge. Ensuite, elle met le nom de Bob dans l'adresse internet. Comme le serveur ne vérifie pas si Alice est bien propriétaire, elle lit le livre secret de Bob et elle change même le mot de passe de Bob pour prendre sa place. Par contre, changer l'email ou supprimer le compte de Bob a bien été bloqué.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -907,8 +907,8 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Famille 2 (§3) — Accès aux données d’un tiers</span>
-                            <h2 class="headline" data-editable>BOLA / IDOR : Alice lit et contrôle le compte de Bob</h2>
+                            <span class="micro-soft">Famille 2 (§3) — Accès aux données d’un autre</span>
+                            <h2 class="headline" data-editable>BOLA : Alice lit et pirate le compte de Bob</h2>
                         </div>
                         <span class="mono-tag">API1:2023 BOLA &nbsp;•&nbsp; V02 &amp; V03</span>
                     </div>
@@ -916,26 +916,26 @@
                     <div class="bola-flow reveal d1">
                         <div class="bola-step">
                             <span class="tag-outline">1. Connexion</span>
-                            <div class="row-headline">Session Alice</div>
-                            <p class="body-txt">Jeton standard tokenA valide.</p>
+                            <div class="row-headline">Badge d’Alice</div>
+                            <p class="body-txt">Alice utilise son vrai compte normal.</p>
                         </div>
                         <div class="bola-conn">→</div>
                         <div class="bola-step">
-                            <span class="tag-outline">2. Ciblage URL</span>
-                            <div class="row-headline">Ressource Bob</div>
+                            <span class="tag-outline">2. Cible</span>
+                            <div class="row-headline">Nom de Bob</div>
                             <p class="mono-tag">/books/v1/bobSecretBook<br>.../bob_p21/password</p>
                         </div>
                         <div class="bola-conn">→</div>
                         <div class="bola-step invert-block">
-                            <span class="tag-outline">3. Contrôle absent</span>
-                            <div class="row-headline">Filtre sans sub</div>
-                            <p class="body-txt">Oubli de comparer resp['sub'] au propriétaire.</p>
+                            <span class="tag-outline">3. Oubli serveur</span>
+                            <div class="row-headline">Pas de contrôle</div>
+                            <p class="body-txt">Le serveur ne vérifie pas qui est le propriétaire.</p>
                         </div>
                         <div class="bola-conn">→</div>
                         <div class="bola-step invert-block">
                             <span class="tag-outline">4. Impact CID</span>
-                            <div class="row-headline">Prise de contrôle</div>
-                            <p class="body-txt">Secret lu (200) et mot de passe écrasé (204).</p>
+                            <div class="row-headline">Compte piraté</div>
+                            <p class="body-txt">Secret lu (200) et mot de passe changé (204).</p>
                         </div>
                     </div>
 
@@ -950,20 +950,20 @@
 
                         <div class="proof-box" style="justify-content:space-between;padding:24px 26px;">
                             <div>
-                                <div class="micro" style="margin-bottom:14px;">Contrôles qui ont résisté</div>
+                                <div class="micro" style="margin-bottom:14px;">Ce qui a bien résisté</div>
                                 <ul class="bullet-list">
-                                    <li><strong>PUT .../bob_p21/email</strong> répond 204 mais lit resp['sub'] : l'email de Bob reste intact (bob@p21.local).</li>
-                                    <li><strong>DELETE /users/v1/bob_p21</strong> par Alice non-admin : rejeté en HTTP 401.</li>
+                                    <li><strong>Changer l'email de Bob</strong> : bloqué car le serveur vérifie le badge d'Alice (email inchangé).</li>
+                                    <li><strong>Supprimer Bob</strong> par Alice non-admin : bloqué en erreur 401.</li>
                                 </ul>
                             </div>
-                            <div class="mono-tag">Code fautif : books.py:51 • users.py:187</div>
+                            <div class="mono-tag">Fichiers fautifs : books.py:51 • users.py:187</div>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- SLIDE 06 : BOPLA (V04) & EXPOSITION /_DEBUG (V05) -->
-            <section class="slide" data-note="[Wissal Jaafer] En complément, l'audit a isolé deux autres failles critiques. D'abord le BOPLA sur /register : en ajoutant admin: true dans le JSON d'inscription, le serveur crée un administrateur. Ensuite /users/v1/_debug reste public sans authentification et renvoie tous les mots de passe stockés en clair.">
+            <section class="slide" data-note="[Wissal Jaafer] Nous avons aussi prouvé deux autres failles critiques très simples à exploiter. D'abord V04 : au moment de créer un compte sur /register, si on ajoute la ligne admin: true, le serveur nous donne les droits administrateur. Ensuite V05 : la page /users/v1/_debug est restée publique sans mot de passe, et elle affiche tous les comptes avec leurs mots de passe en clair.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -972,13 +972,13 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Extension autorisation &amp; exposition</span>
-                            <h2 class="headline" data-editable>BOPLA (V04) et fuite publique sur /_debug (V05)</h2>
+                            <span class="micro-soft">Deux autres failles critiques d’accès</span>
+                            <h2 class="headline" data-editable>Admin à l’inscription (V04) et fuite /_debug (V05)</h2>
                         </div>
                         <span class="mono-tag">API3:2023 BOPLA &nbsp;|&nbsp; API8:2023 MISCONFIG</span>
                     </div>
 
-                    <p class="subtitle-bar reveal d1" data-editable>Deux failles critiques distinctes : modification de privilège côté client lors de l’inscription et divulgation de la table utilisateurs en clair.</p>
+                    <p class="subtitle-bar reveal d1" data-editable>Deux erreurs graves : le serveur accepte le rôle admin choisi par l’utilisateur et laisse une page de test ouverte à tous.</p>
 
                     <div class="dual-split">
                         <article class="split-card reveal d2">
@@ -987,16 +987,16 @@
                                     <span class="tag-solid">V04 — API3:2023 BOPLA</span>
                                     <span class="mono-tag">CRITIQUE • CID : C, I, D</span>
                                 </div>
-                                <div class="row-headline" style="font-size:38px;margin-bottom:16px;">Élévation admin: true</div>
-                                <p class="body-txt" style="margin-bottom:22px;">json_schemas.py autorise les champs non déclarés et users.py:60 persiste la propriété admin fournie par le client.</p>
+                                <div class="row-headline" style="font-size:38px;margin-bottom:16px;">Devenir admin tout seul</div>
+                                <p class="body-txt" style="margin-bottom:22px;">Lors de l'inscription, le serveur accepte le champ caché "admin": true sans vérifier (users.py:60).</p>
                                 <div class="http-trace">
                                     1. POST /users/v1/register {"admin": true}<br>
-                                    &nbsp;&nbsp;&nbsp;→ HTTP 200 "Successfully registered"<br><br>
-                                    2. GET /me (jeton bopla_admin_p21)<br>
-                                    &nbsp;&nbsp;&nbsp;→ HTTP 200 {"data": {"admin": true}}
+                                    &nbsp;&nbsp;&nbsp;→ 200 "Successfully registered"<br><br>
+                                    2. GET /me (avec ce nouveau compte)<br>
+                                    &nbsp;&nbsp;&nbsp;→ 200 {"data": {"admin": true}}
                                 </div>
                             </div>
-                            <div class="mono-tag" style="padding-top:16px;border-top:1px solid var(--ink-faint);">Newman #29–#31 &nbsp;|&nbsp; Suivi d'un reset /createdb isolé</div>
+                            <div class="mono-tag" style="padding-top:16px;border-top:1px solid var(--ink-faint);">Newman #29–#31 &nbsp;|&nbsp; Base remise à zéro après le test</div>
                         </article>
 
                         <article class="split-card reveal d3">
@@ -1005,12 +1005,12 @@
                                     <span class="tag-solid">V05 — API8:2023 MISCONFIG</span>
                                     <span class="mono-tag">CRITIQUE • CID : C</span>
                                 </div>
-                                <div class="row-headline" style="font-size:38px;margin-bottom:16px;">Endpoint public /users/v1/_debug</div>
-                                <p class="body-txt" style="margin-bottom:22px;">Route de débogage accessible sans jeton divulguant emails, rôles admin et mots de passe non hachés (CWE-200 / CWE-256).</p>
+                                <div class="row-headline" style="font-size:38px;margin-bottom:16px;">Page publique /users/v1/_debug</div>
+                                <p class="body-txt" style="margin-bottom:22px;">Page de test ouverte sans aucune connexion : tout le monde lit les emails et mots de passe en clair.</p>
                                 <div class="http-trace invert-block" style="border-left:none;">
-                                    1. GET /users/v1/_debug (aucun jeton)<br>
-                                    &nbsp;&nbsp;&nbsp;→ HTTP 200 OK<br><br>
-                                    2. Réponse JSON en clair :<br>
+                                    1. GET /users/v1/_debug (sans badge)<br>
+                                    &nbsp;&nbsp;&nbsp;→ 200 OK<br><br>
+                                    2. Réponse en clair :<br>
                                     &nbsp;&nbsp;&nbsp;{"username": "name1", "password": "pass1", "admin": false}
                                 </div>
                             </div>
@@ -1021,7 +1021,7 @@
             </section>
 
             <!-- SLIDE 07 : FAMILLE 3 — VALIDATION DES ENTRÉES (AVEC CAPTURE) -->
-            <section class="slide" data-note="[Wissal Jaafer] Troisième famille : validation des entrées. L'injection SQL sur GET /users/v1/' OR 1=1 -- fonctionne en HTTP 200 à cause d'une f-string SQL brute dans user_model.py:72. À l'inverse, l'ORM bloque la SQLi sur /login et jsonschema bloque les JSON malformés en HTTP 400. Enfin, la faille ReDoS sur /email reste classée potentielle faute de reproduction unitaire isolée dépassant 22 caractères.">
+            <section class="slide" data-note="[Wissal Jaafer] Troisième famille : ce que l'utilisateur tape dans les formulaires. D'abord V06 : quand on tape du code SQL dans l'adresse pour chercher un utilisateur (' OR 1=1 --), la base obéit et renvoie le premier compte. Heureusement, la page de login bloque ce piège et les mauvais JSON sont refusés en erreur 400. Enfin, pour V09 sur /email, le processeur a chauffé sous ZAP, mais un test seul n'a pas bloqué le serveur : nous la gardons donc comme potentielle par honnêteté.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -1030,8 +1030,8 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Famille 3 (§3) — Validation &amp; Robustesse</span>
-                            <h2 class="headline" data-editable>Validation des entrées : SQLi, schémas et ReDoS</h2>
+                            <span class="micro-soft">Famille 3 (§3) — Filtrage des textes envoyés</span>
+                            <h2 class="headline" data-editable>Textes envoyés : injection SQL réussie et pannes</h2>
                         </div>
                         <span class="mono-tag">CWE-89 &nbsp;|&nbsp; HTTP 400 &nbsp;|&nbsp; API4:2023</span>
                     </div>
@@ -1040,35 +1040,35 @@
                         <div class="lane-col reveal d1">
                             <div class="lane-card invert-block">
                                 <div style="display:flex;justify-content:space-between;"><span class="tag-outline">↑ Confirmée — V06</span><span class="mono-tag">Critique • CWE-89</span></div>
-                                <div class="row-headline">Injection SQL dans le chemin</div>
-                                <p class="body-txt">GET /users/v1/' OR 1=1 -- retourne name1 en HTTP 200 (f-string SQL dans user_model.py:72).</p>
+                                <div class="row-headline">Injection SQL dans l’adresse</div>
+                                <p class="body-txt">GET /users/v1/' OR 1=1 -- trompe la base et renvoie name1 (user_model.py:72).</p>
                             </div>
                             <div class="lane-card">
-                                <div style="display:flex;justify-content:space-between;"><span class="tag-outline">— Rejetées — Efficaces</span><span class="mono-tag">HTTP 400 • 15 assertions</span></div>
-                                <div class="row-headline">ORM /login &amp; schémas Connexion</div>
-                                <p class="body-txt">SQLi /login, JSON malformé, corps null, {} manquant et types erronés rejetés proprement.</p>
+                                <div style="display:flex;justify-content:space-between;"><span class="tag-outline">— Bloquées — Protection OK</span><span class="mono-tag">HTTP 400 • 15 tests</span></div>
+                                <div class="row-headline">Login et formats invalides refusés</div>
+                                <p class="body-txt">Le login résiste au SQL et les requêtes mal formées sont rejetées en 400.</p>
                             </div>
                             <div class="lane-card" style="border-style:dashed;background:rgba(230,224,206,0.58);">
                                 <div style="display:flex;justify-content:space-between;"><span class="tag-dim">? Potentielle — V09</span><span class="mono-tag">Moyenne* • API4:2023</span></div>
-                                <div class="row-headline">ReDoS sur /email (suspecté)</div>
-                                <p class="body-txt">Motif # Regex DoS (users.py:144) + 104,46% CPU sous scan ZAP, mais test 22 chars = 0,106 s (HTTP 400).</p>
+                                <div class="row-headline">Ralentissement email (ReDoS)</div>
+                                <p class="body-txt">Pic CPU à 104,46 % sous ZAP (users.py:144), mais un test isolé répond en 0,106 s.</p>
                             </div>
                         </div>
 
                         <div class="cap-col reveal d2">
                             <div style="display:flex;justify-content:space-between;align-items:center;">
-                                <span class="tag-solid">Capture — Famille Validation des entrées</span>
+                                <span class="tag-solid">Capture — Famille Validation des textes</span>
                                 <span class="mono-tag">05-Input-Validation (#36–#44)</span>
                             </div>
                             <img src="presentation-p21-final-assets/proof-family-validation.png" alt="Preuves validation entrées SQLi et HTTP 400" class="shot-frame" style="background:#0d1322;">
-                            <p class="mono-tag">V09 a été rétrogradée en « potentielle » par rigueur faute de délai mesuré sur payload isolé &gt; 22 caractères.</p>
+                            <p class="mono-tag">V09 reste classée « potentielle » par rigueur, faute de blocage mesuré sur un test isolé.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- SLIDE 08 : TABLEAU DE BORD CONSOLIDÉ & CAPTURES POSTMAN / ZAP -->
-            <section class="slide" data-note="[Ikbel Matmati] Ce tableau de bord réconcilie nos métriques exactes : 8 failles confirmées dont 5 critiques, plus 1 potentielle. Nos 44 assertions Postman/Newman se répartissent en 21 tests d'exécution, 15 attaques rejetées et 8 preuves d'exploitation couvrant 6 failles ; V01 et V07 complètent le bilan via boîte blanche et OWASP ZAP.">
+            <section class="slide" data-note="[Wissal Jaafer — Fin partie 2] Voici notre bilan chiffré complet : 8 failles confirmées dont 5 critiques, plus 1 potentielle. Sur nos 44 tests Postman, 21 préparent le terrain, 15 montrent des attaques bien bloquées, et 8 prouvent directement 6 failles, complétées par V01 et V07. Je laisse Ikbel présenter le tableau final, la démo et la conclusion.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -1077,10 +1077,10 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Métriques vérifiées &amp; Captures globales</span>
-                            <h2 class="headline" data-editable>Synthèse chiffrée et preuves Postman / ZAP</h2>
+                            <span class="micro-soft">Chiffres vérifiés &amp; Preuves globales</span>
+                            <h2 class="headline" data-editable>Bilan : 8 failles prouvées et 1 suspectée</h2>
                         </div>
-                        <span class="mono-tag">8 CONFIRMÉES + 1 POT. &nbsp;|&nbsp; 44 ASSERTIONS &nbsp;|&nbsp; 34 INSTANCES ZAP</span>
+                        <span class="mono-tag">8 CONFIRMÉES + 1 POT. &nbsp;|&nbsp; 44 TESTS &nbsp;|&nbsp; 34 ALERTES ZAP</span>
                     </div>
 
                     <div class="dash-grid">
@@ -1101,7 +1101,7 @@
 
                             <div class="chart-panel reveal d2">
                                 <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                                    <span class="micro">44 assertions Newman (6 failles) + 2 hors Newman</span>
+                                    <span class="micro">44 tests Postman (6 failles) + 2 hors Postman</span>
                                     <span class="mono-tag">0 ÉCHEC</span>
                                 </div>
                                 <div class="pixel-chart">
@@ -1110,17 +1110,17 @@
                                     <div class="p-col-wrap"><span class="p-val">8</span><div class="p-stack"><span class="p-cell on"></span><span class="p-cell on"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
                                     <div class="p-col-wrap"><span class="p-val">2</span><div class="p-stack"><span class="p-cell on" style="opacity:0.7;"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span><span class="p-cell"></span></div></div>
                                 </div>
-                                <div class="p-lbls"><span>TEST EXEC</span><span>REJETÉES</span><span>CONFIRMED</span><span>V01 + V07</span></div>
+                                <div class="p-lbls"><span>PRÉPARATION</span><span>BLOQUÉES</span><span>PROUVÉES</span><span>V01 + V07</span></div>
                             </div>
                         </div>
 
                         <div class="dash-col">
                             <div class="proof-card reveal d2">
-                                <div style="display:flex;justify-content:space-between;align-items:center;"><span class="micro">Preuve Postman GUI 12.39.2</span><span class="mono-tag">44/44 • 3s 41ms</span></div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;"><span class="micro">Preuve Postman GUI 12.39.2</span><span class="mono-tag">44/44 • 3 s 41 ms</span></div>
                                 <div class="proof-img-wrap"><img src="presentation-p21-final-assets/postman_crop.png" alt="Exécution complète Postman GUI 44/44"></div>
                             </div>
                             <div class="proof-card reveal d3">
-                                <div style="display:flex;justify-content:space-between;align-items:center;"><span class="micro">Preuve OWASP ZAP 2.17.1</span><span class="mono-tag">171 bruts → 34 inst. → 13 types</span></div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;"><span class="micro">Preuve OWASP ZAP 2.17.1</span><span class="mono-tag">171 bruts → 34 triés → 13 types</span></div>
                                 <div class="proof-img-wrap"><img src="presentation-p21-final-assets/zap_crop.png" alt="Rapport OWASP ZAP 2.17.1"></div>
                             </div>
                         </div>
@@ -1129,7 +1129,7 @@
             </section>
 
             <!-- SLIDE 09 : TABLEAU OBLIGATOIRE DES FAILLES (REQUÊTE, RÉSULTAT, CRITÈRE CID, CORRECTION) -->
-            <section class="slide" data-note="[Ikbel Matmati] Conformément au cahier des charges P21, ce tableau récapitule 6 failles critiques et élevées majeures avec la requête exacte, le résultat observé, le critère CID atteint (Confidentialité, Intégrité ou Disponibilité) et la correction Python recommandée. Les failles V07 (Werkzeug 500, C), V08 (énumération, C) et V09 potentielle (ReDoS, D*) complètent le bilan dans le rapport.">
+            <section class="slide" data-note="[Ikbel Matmati] Ce tableau résume les 6 failles principales selon les critères demandés : l'attaque envoyée, le résultat obtenu, l'impact CID (Confidentialité pour les secrets lus, Intégrité pour les données modifiées, Disponibilité pour les suppressions ou blocages) et la correction simple à appliquer dans le code Python. Les 3 autres points (V07, V08 et V09) sont notés juste en bas.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -1139,68 +1139,68 @@
                     <div class="topbar">
                         <div class="topbar-left">
                             <span class="micro-soft">Étape 5 (§5) — Exigence centrale</span>
-                            <h2 class="headline" data-editable>Tableau des failles : requête, résultat, critère CID et correction</h2>
+                            <h2 class="headline" data-editable>Tableau des failles : test, résultat, CID et correction</h2>
                         </div>
-                        <span class="mono-tag">6 FAILLES DÉTAILLÉES (SUR 8 CONFIRMÉES)</span>
+                        <span class="mono-tag">6 FAILLES MAJEURES (+ 3 EN BAS)</span>
                     </div>
 
                     <div class="cid-table reveal d1">
                         <div class="cid-head">
-                            <span class="micro">Faille &amp; Requête utilisée</span>
+                            <span class="micro">Faille &amp; Requête envoyée</span>
                             <span class="micro">Résultat obtenu</span>
                             <span class="micro">Critère CID</span>
-                            <span class="micro">Correction recommandée</span>
+                            <span class="micro">Correction simple</span>
                         </div>
 
                         <div class="cid-row">
-                            <div><span class="tag-solid">V01</span> &nbsp;<span class="mono-tag">GET /me (JWT HS256 clé 'random')</span></div>
-                            <p class="body-txt">HTTP 200 admin=true + DELETE /name2 réussi</p>
+                            <div><span class="tag-solid">V01</span> &nbsp;<span class="mono-tag">GET /me (faux badge clé 'random')</span></div>
+                            <p class="body-txt">Accès admin (200) + suppression de compte</p>
                             <div><span class="tag-outline">C • I • D</span></div>
-                            <p class="body-txt">Lire JWT_SECRET_KEY (&ge; 32 octets) depuis l’environnement</p>
+                            <p class="body-txt">Cacher un long secret dans une variable d'environnement</p>
                         </div>
 
                         <div class="cid-row">
-                            <div><span class="tag-solid">V02</span> &nbsp;<span class="mono-tag">PUT /users/v1/bob_p21/password (tokenA)</span></div>
-                            <p class="body-txt">HTTP 204 puis login sur Bob en HTTP 200</p>
+                            <div><span class="tag-solid">V02</span> &nbsp;<span class="mono-tag">PUT /users/v1/bob_p21/password (Alice)</span></div>
+                            <p class="body-txt">Succès (204) puis connexion en tant que Bob</p>
                             <div><span class="tag-outline">C • I</span></div>
-                            <p class="body-txt">Vérifier resp['sub'] == username + hacher le mot de passe</p>
+                            <p class="body-txt">Vérifier que le badge est à Bob + chiffrer le mot de passe</p>
                         </div>
 
                         <div class="cid-row">
-                            <div><span class="tag-outline">V03</span> &nbsp;<span class="mono-tag">GET /books/v1/bobSecretBook (tokenA)</span></div>
-                            <p class="body-txt">HTTP 200 révèle {"secret": "bob-confidential-secret"}</p>
+                            <div><span class="tag-outline">V03</span> &nbsp;<span class="mono-tag">GET /books/v1/bobSecretBook (Alice)</span></div>
+                            <p class="body-txt">Lit le secret privé de Bob (200)</p>
                             <div><span class="tag-outline">C</span></div>
-                            <p class="body-txt">Filtrer Book.query.filter_by(user=user, book_title=...)</p>
+                            <p class="body-txt">Filtrer les livres par propriétaire connecté</p>
                         </div>
 
                         <div class="cid-row">
                             <div><span class="tag-solid">V04</span> &nbsp;<span class="mono-tag">POST /users/v1/register {"admin": true}</span></div>
-                            <p class="body-txt">HTTP 200 puis /me confirme admin=true</p>
+                            <p class="body-txt">Compte créé avec droits admin (200)</p>
                             <div><span class="tag-outline">C • I • D</span></div>
-                            <p class="body-txt">additionalProperties: False + forcer admin=False côté serveur</p>
+                            <p class="body-txt">Refuser les champs non prévus et forcer admin=False</p>
                         </div>
 
                         <div class="cid-row">
-                            <div><span class="tag-solid">V05</span> &nbsp;<span class="mono-tag">GET /users/v1/_debug (sans jeton)</span></div>
-                            <p class="body-txt">HTTP 200 divulgue mots de passe en clair</p>
+                            <div><span class="tag-solid">V05</span> &nbsp;<span class="mono-tag">GET /users/v1/_debug (sans badge)</span></div>
+                            <p class="body-txt">Affiche tous les mots de passe en clair (200)</p>
                             <div><span class="tag-outline">C</span></div>
-                            <p class="body-txt">Supprimer /_debug + hacher via generate_password_hash</p>
+                            <p class="body-txt">Supprimer /_debug et chiffrer les mots de passe</p>
                         </div>
 
                         <div class="cid-row">
                             <div><span class="tag-solid">V06</span> &nbsp;<span class="mono-tag">GET /users/v1/' OR 1=1 --</span></div>
-                            <p class="body-txt">HTTP 200 retourne le compte name1 (SQLi)</p>
+                            <p class="body-txt">Renvoie le compte name1 sans le connaître (200)</p>
                             <div><span class="tag-outline">C</span></div>
-                            <p class="body-txt">Remplacer la f-string par User.query.filter_by(...)</p>
+                            <p class="body-txt">Utiliser les requêtes sécurisées de SQLAlchemy</p>
                         </div>
                     </div>
 
-                    <div class="mono-tag" style="margin-top:12px;">+ V07 Werkzeug 500 (C • debug=False) &nbsp;|&nbsp; V08 Énumération GET /users/v1 (C • rôle admin) &nbsp;|&nbsp; V09 ReDoS potentielle (D* • email-validator)</div>
+                    <div class="mono-tag" style="margin-top:12px;">+ V07 Page d'erreur qui fuit du code (C • debug=False) &nbsp;|&nbsp; V08 Liste publique des comptes (C • réserver à l'admin) &nbsp;|&nbsp; V09 Ralentissement email (D* • email-validator)</div>
                 </div>
             </section>
 
             <!-- SLIDE 10 : COMPARAISON OWASP ZAP VS TESTS MANUELS + DÉMO -->
-            <section class="slide" data-note="[Ikbel Matmati] Comparer ZAP et nos tests Postman explique pourquoi les deux outils sont indispensables. Postman détecte la logique métier inter-comptes (BOLA, BOPLA) et la SQLi silencieuse en HTTP 200. OWASP ZAP détecte le débogueur Werkzeug HTML 500, les en-têtes manquants et le pic CPU sur /email. Enfin, la démonstration en direct illustrera /_debug et la prise de contrôle BOLA.">
+            <section class="slide" data-note="[Ikbel Matmati] Pourquoi avoir utilisé deux outils ? Parce qu'aucun ne voit tout. Postman permet de jouer une vraie histoire entre Alice et Bob : c'est lui qui trouve le vol de compte, l'admin caché et l'injection SQL que ZAP avait ratée. De son côté, ZAP teste des centaines de pannes en 47 secondes : il repère la page d'erreur Werkzeug (V07) et les réglages serveur manquants, même s'il faut trier ses fausses alertes. Place maintenant à la démo en direct sur 3 attaques rapides.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -1209,43 +1209,43 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Étape 4 (§4) — Analyse comparative</span>
-                            <h2 class="headline" data-editable>OWASP ZAP vs tests manuels Postman / Newman</h2>
+                            <span class="micro-soft">Étape 4 (§4) — Comparaison des outils</span>
+                            <h2 class="headline" data-editable>Scanner ZAP vs tests ciblés Postman</h2>
                         </div>
-                        <span class="mono-tag">LOGIQUE MÉTIER VS FUZZING &amp; INFRASTRUCTURE</span>
+                        <span class="mono-tag">SCÉNARIOS HUMAINS VS SCAN AUTOMATIQUE</span>
                     </div>
 
                     <div class="comp-grid">
                         <div class="comp-col reveal d1">
-                            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="tag-solid">Postman + Tests manuels</span><span class="mono-tag">6 failles distinctes</span></div>
-                            <div class="row-headline" style="font-size:36px;">Autorisation &amp; scénarios enchaînés</div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="tag-solid">Postman — Tests ciblés</span><span class="mono-tag">6 failles prouvées</span></div>
+                            <div class="row-headline" style="font-size:36px;">Logique entre comptes</div>
                             <ul class="bullet-list">
-                                <li>Enchaîne inscription, login et rejeu du jeton d'Alice sur les ressources de Bob avec contrôle en base.</li>
-                                <li>Prouve BOLA (V02, V03), BOPLA (V04) et l'injection SQL en HTTP 200 sur /users/v1/{user} (non signalée par ZAP).</li>
-                                <li>Complété par l'inspection source pour prouver V01 (SECRET_KEY = 'random').</li>
+                                <li>Enchaîne connexion d'Alice puis attaque sur le compte de Bob.</li>
+                                <li>Trouve BOLA (V02, V03), admin caché (V04) et SQLi (V06), tous ratés par ZAP.</li>
+                                <li>Complété par la lecture du code pour prouver le secret 'random' (V01).</li>
                             </ul>
                         </div>
 
                         <div class="comp-col reveal d2">
-                            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="tag-outline">OWASP ZAP 2.17.1</span><span class="mono-tag">13 types dédupliqués</span></div>
-                            <div class="row-headline" style="font-size:36px;">Fuzzing HTTP &amp; durcissement serveur</div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="tag-outline">OWASP ZAP — Automatique</span><span class="mono-tag">13 types d'alertes</span></div>
+                            <div class="row-headline" style="font-size:36px;">Pannes et réglages serveur</div>
                             <ul class="bullet-list">
-                                <li>Détecte en 47,3 s le débogueur Werkzeug HTML (V07) lors des erreurs 500.</li>
-                                <li>Signale les en-têtes absents (X-Content-Type-Options, CSP) et la fuite Server Werkzeug/2.2.3.</li>
-                                <li>Nécessite un triage humain : Buffer Overflow (30001) écarté comme faux positif sur crash Python 500.</li>
+                                <li>Repère en 47 secondes le débogueur Werkzeug qui fuit du code (V07).</li>
+                                <li>Signale les protections HTTP absentes et la version du serveur exposée.</li>
+                                <li>Tri humain obligatoire : une fausse alerte mémoire venait d'un simple crash Python.</li>
                             </ul>
                         </div>
                     </div>
 
                     <div class="demo-bar invert-block reveal d3">
-                        <span class="tag-outline">Démonstration en direct (~2 min)</span>
-                        <span class="body-txt" style="flex:1;" data-editable>1) GET /users/v1/_debug sans jeton (fuite mots de passe) &nbsp;→&nbsp; 2) GET /books/v1/bobSecretBook avec tokenA (BOLA 200) &nbsp;→&nbsp; 3) SQLi GET /users/v1/' OR 1=1 --.</span>
+                        <span class="tag-outline">Démo en direct (~2 min)</span>
+                        <span class="body-txt" style="flex:1;" data-editable>1) Ouvrir /users/v1/_debug sans connexion &nbsp;→&nbsp; 2) Lire bobSecretBook avec le compte d'Alice &nbsp;→&nbsp; 3) SQLi ' OR 1=1 --.</span>
                     </div>
                 </div>
             </section>
 
             <!-- SLIDE 11 : CONCLUSION & PLAN DE REMÉDIATION -->
-            <section class="slide" data-note="[Ikbel Matmati] Pour conclure, cet audit démontre qu'un jeton JWT valide ne suffit jamais : l'application doit aussi contrôler l'accès à chaque objet et propriété côté serveur. En priorité P0 : secret JWT d'environnement, contrôles BOLA/BOPLA, hachage et requêtes ORM ; en P1 : retrait de /_debug, debug=False et validation email sûre.">
+            <section class="slide" data-note="[Ikbel Matmati] Pour conclure, la leçon principale est simple : vérifier qu'un utilisateur est connecté ne suffit pas, il faut aussi vérifier ce qu'il a le droit de toucher. En urgence P0, il faut changer le secret JWT, bloquer l'accès aux données des autres, interdire admin=true, chiffrer les mots de passe et protéger le SQL. Ensuite en P1, on supprime /_debug, on coupe le mode debug et on active HTTPS.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -1254,40 +1254,40 @@
                 <div class="frame">
                     <div class="topbar">
                         <div class="topbar-left">
-                            <span class="micro-soft">Synthèse &amp; Priorités P0 / P1</span>
-                            <h2 class="headline" data-editable>Conclusion : l’authentification ne garantit pas l’autorisation</h2>
+                            <span class="micro-soft">Synthèse &amp; Plan de correction</span>
+                            <h2 class="headline" data-editable>Conclusion : être connecté ne donne pas tous les droits</h2>
                         </div>
                         <span class="mono-tag">BILAN FINAL P21</span>
                     </div>
 
                     <blockquote class="manifesto-sm reveal d1" data-editable>
-                        « Un jeton JWT valide prouve <span class="roman">l’identité</span> de l’appelant ; seule une vérification métier explicite garantit son <span class="roman">autorisation</span> sur l’objet ciblé. »
+                        « Un badge valide montre seulement <span class="roman">qui</span> vous êtes ; le serveur doit aussi vérifier ce que vous avez <span class="roman">le droit</span> de faire. »
                     </blockquote>
 
                     <div class="rem-grid">
                         <div class="rem-card reveal d2">
                             <div>
-                                <span class="tag-solid" style="margin-bottom:14px;">Priorité P0 — Critique</span>
-                                <div class="row-headline">Identité &amp; Accès</div>
-                                <p class="body-txt" style="margin-top:12px;">Lire JWT_SECRET_KEY (&ge; 32 octets) depuis l'environnement et vérifier resp['sub'] == propriétaire avant toute lecture ou écriture.</p>
+                                <span class="tag-solid" style="margin-bottom:14px;">Urgent (P0) — Accès</span>
+                                <div class="row-headline">Identité et propriétaire</div>
+                                <p class="body-txt" style="margin-top:12px;">Cacher une vraie clé secrète sur le serveur et vérifier le propriétaire avant chaque action.</p>
                             </div>
                             <span class="mono-tag">Corrige V01, V02, V03</span>
                         </div>
 
                         <div class="rem-card reveal d3">
                             <div>
-                                <span class="tag-solid" style="margin-bottom:14px;">Priorité P0 — Données</span>
-                                <div class="row-headline">Schémas, Hash &amp; SQL</div>
-                                <p class="body-txt" style="margin-top:12px;">Imposer additionalProperties: False, forcer admin=False, hacher les mots de passe (argon2/pbkdf2) et utiliser l'ORM SQLAlchemy.</p>
+                                <span class="tag-solid" style="margin-bottom:14px;">Urgent (P0) — Données</span>
+                                <div class="row-headline">Inscription, mots de passe, SQL</div>
+                                <p class="body-txt" style="margin-top:12px;">Bloquer admin=true, chiffrer tous les mots de passe et sécuriser les requêtes SQL.</p>
                             </div>
                             <span class="mono-tag">Corrige V04, V05, V06</span>
                         </div>
 
                         <div class="rem-card reveal d4">
                             <div>
-                                <span class="tag-outline" style="margin-bottom:14px;">Priorité P1 — Durcissement</span>
-                                <div class="row-headline">Production &amp; Robustesse</div>
-                                <p class="body-txt" style="margin-top:12px;">Supprimer /_debug, fixer debug=False, ajouter if not user:, utiliser email-validator et déployer derrière Gunicorn + TLS.</p>
+                                <span class="tag-outline" style="margin-bottom:14px;">Important (P1) — Réglages</span>
+                                <div class="row-headline">Mise en production</div>
+                                <p class="body-txt" style="margin-top:12px;">Supprimer /_debug, couper le mode debug, vérifier les emails et passer en HTTPS.</p>
                             </div>
                             <span class="mono-tag">Corrige V05, V07, V08, V09*</span>
                         </div>
@@ -1296,7 +1296,7 @@
             </section>
 
             <!-- SLIDE 12 : ANNEXE OBLIGATOIRE — QUESTIONS POSÉES À L'ASSISTANT IA -->
-            <section class="slide" data-note="[Tous les membres — Annexe questions] Enfin, conformément aux consignes P21, cette diapositive d'annexe recense les questions exactes posées à l'assistant IA pour cartographier /openapi.json, identifier les cibles BOLA et BOPLA, structurer nos tests Postman/ZAP et valider nos résultats sans fausse affirmation. Merci pour votre attention, place à vos questions.">
+            <section class="slide" data-note="[Ikbel Matmati — Fin partie 3] Enfin, voici l'annexe demandée avec les 5 questions exactes posées à l'assistant IA pour cartographier l'API, repérer les cibles, organiser nos 44 tests et éviter les fausses conclusions sur V01 et V09. Merci pour votre écoute, nous sommes tous les trois prêts pour vos questions.">
                 <div class="hairline-top"></div>
                 <div class="hairline-bot"></div>
                 <div class="nav-hint">← / → ESPACE &nbsp;|&nbsp; N NOTES &nbsp;|&nbsp; E ÉDITER</div>
@@ -1331,39 +1331,39 @@
 
                         <div class="ai-table reveal d2">
                             <div class="ai-head">
-                                <span class="micro">Prompt</span>
-                                <span class="micro">Question posée à l’assistant IA</span>
-                                <span class="micro">Apport vérifié en laboratoire</span>
+                                <span class="micro">Question</span>
+                                <span class="micro">Demande faite à l’IA</span>
+                                <span class="micro">Ce qu’on a vérifié en local</span>
                             </div>
 
                             <div class="ai-row">
                                 <span class="tag-solid">Q1</span>
-                                <p class="body-txt" data-editable>« Quelle URL exacte expose la documentation OpenAPI de VAmPI en local et quelles sont ses routes ? »</p>
-                                <p class="body-txt">Vérification de GET /openapi.json en HTTP 200 (/swagger.json en 404) et inventaire des 14 opérations (surface-api.md).</p>
+                                <p class="body-txt" data-editable>« Où est la documentation de VAmPI en local et quelles sont ses routes ? »</p>
+                                <p class="body-txt">Vérification de GET /openapi.json en 200 et liste des 14 actions.</p>
                             </div>
 
                             <div class="ai-row">
                                 <span class="tag-outline">Q2</span>
-                                <p class="body-txt" data-editable>« Quelles routes présentent des écarts de sécurité dans le contrat OpenAPI (auth, paramètres, schémas) ? »</p>
-                                <p class="body-txt">Ciblage de /_debug et /users/v1 sans bearerAuth, des paramètres {username} (BOLA) et du champ admin absent de /register (BOPLA).</p>
+                                <p class="body-txt" data-editable>« Quelles routes semblent risquées (connexion, paramètres, champs) ? »</p>
+                                <p class="body-txt">Repérage de /_debug, des routes BOLA {username} et d'admin sur /register.</p>
                             </div>
 
                             <div class="ai-row">
                                 <span class="tag-outline">Q3</span>
-                                <p class="body-txt" data-editable>« Comment structurer des requêtes et assertions Postman pour distinguer setup, attaque bloquée et faille prouvée ? »</p>
-                                <p class="body-txt">Séparation claire en 44 requêtes : 21 [TEST EXEC], 15 [ATTACK REJECTED], 8 [CONFIRMED VULNERABILITY].</p>
+                                <p class="body-txt" data-editable>« Comment séparer les tests normaux, les attaques bloquées et les vraies failles ? »</p>
+                                <p class="body-txt">Classement clair des 44 tests : 21 étapes, 15 bloqués, 8 prouvés.</p>
                             </div>
 
                             <div class="ai-row">
                                 <span class="tag-outline">Q4</span>
-                                <p class="body-txt" data-editable>« Pourquoi l’import OpenAPI dans OWASP ZAP renvoie-t-il des 404 et comment isoler /createdb ? »</p>
-                                <p class="body-txt">Correction du champ "servers" vide vers http://localhost:5000 et exclusion regex .*/createdb.* du scan actif.</p>
+                                <p class="body-txt" data-editable>« Pourquoi ZAP donne-t-il des erreurs 404 et comment protéger /createdb ? »</p>
+                                <p class="body-txt">Ajout de localhost:5000 dans l'OpenAPI et exclusion de /createdb.</p>
                             </div>
 
                             <div class="ai-row">
                                 <span class="tag-outline">Q5</span>
-                                <p class="body-txt" data-editable>« Un test boîte noire HTTP prouve-t-il un secret JWT faible ou le ReDoS sur /email ? »</p>
-                                <p class="body-txt">Séparation de V01 via lecture config.py:13 + forge live, et rétrogradation de V09 au statut potentiel (test 22 chars = 0,106s).</p>
+                                <p class="body-txt" data-editable>« Un test réseau seul prouve-t-il le secret JWT ou le ReDoS sur /email ? »</p>
+                                <p class="body-txt">V01 prouvée par lecture de config.py:13 + forge ; V09 gardée potentielle.</p>
                             </div>
                         </div>
                     </div>

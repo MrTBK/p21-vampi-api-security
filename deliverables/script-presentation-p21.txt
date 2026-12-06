@@ -1,0 +1,63 @@
+SCRIPT DE PRÉSENTATION - PROJET P21 (VAmPI)
+Version 15 slides (presentation-p21-terminal.html)
+Durée totale : environ 10 minutes (avec 2 minutes de démonstration en direct via ./run.sh)
+
+
+PARTIE 1 : MED AZIZ TABAKH (SLIDES 1 À 5)
+
+Slide 1 (20 secondes)
+Bonjour à tous. Aujourd'hui, avec Wissal et Ikbel, nous présentons notre audit de sécurité sur VAmPI, une application web volontairement fragile. Nous l'avons installée sur notre propre ordinateur pour trouver ses failles, lancer 3 attaques en direct avec ./run.sh, et expliquer comment les corriger.
+
+Slide 2 (40 secondes)
+Voici la preuve que l'application tourne bien chez nous dans Docker, à l'adresse locale 127.0.0.1:5000. Sur la deuxième capture, on voit Swagger : c'est le menu officiel qui liste les 12 adresses et les 14 actions possibles. À partir de cette carte, nous avons préparé 4 axes de tests : les badges de connexion, l'accès entre comptes, le rôle admin et les textes malveillants.
+
+Slide 3 (45 secondes)
+Sur le plan éthique, tout reste dans une boîte isolée sur notre PC, jamais sur Internet. Nous avons utilisé deux outils complémentaires : Postman pour lancer nos 44 tests ciblés, et OWASP ZAP comme scanner automatique. L'adresse /createdb remet les comptes à zéro après chaque preuve, et nous avons lu les fichiers Python pour confirmer chaque cause. Je fais les Slides 1 à 5, Wissal fait les Slides 6 à 10, et Ikbel finit avec les Slides 11 à 15.
+
+Slide 4 (45 secondes)
+Voici la première famille de tests : la connexion par badge, appelée JWT. Dans Postman, quand on envoie des requêtes sans badge ou avec un badge modifié, le serveur bloque bien l'accès avec une erreur 401. Mais en ouvrant le fichier config.py, on découvre que le mot secret qui sert à signer tous les badges est simplement le mot 'random'. Avec ce mot lu dans le code, nous avons fabriqué un vrai badge administrateur et réussi à supprimer un compte.
+
+Slide 5 (15 secondes - transition)
+En résumé sur cette première partie : le verrou JWT tient bien, mais la clé secrète est posée en clair sous le paillasson. Je passe maintenant la parole à Wissal pour voir ce qui se passe quand on vise le compte d'un autre.
+
+
+PARTIE 2 : WISSAL JAAFER (SLIDES 6 À 10)
+
+Slide 6 (50 secondes)
+Merci Aziz. La deuxième famille s'appelle BOLA : c'est quand un utilisateur connecté accède aux données d'un autre. Ici, Alice se connecte normalement avec son propre badge valide, puis met le nom de Bob dans l'adresse internet. Comme le serveur oublie de vérifier si Alice est bien la propriétaire, elle lit le livre secret de Bob et change le mot de passe de Bob pour prendre son compte. En bas à droite, on note deux contrôles qui ont résisté : Alice n'a pas pu changer l'email de Bob, ni supprimer son compte.
+
+Slide 7 (45 secondes)
+Nous avons aussi prouvé deux autres failles critiques très simples à exploiter. D'abord V04 : au moment de créer un nouveau compte sur /register, ajouter "admin": true suffit pour obtenir les droits administrateur gratuits. Ensuite V05 : la page /users/v1/_debug est ouverte au public sans connexion et affiche tous les comptes avec les mots de passe en clair.
+
+Slide 8 (50 secondes)
+La troisième famille teste ce qu'on tape dans les champs. Si on tape du code SQL comme ' OR 1=1 -- dans l'adresse pour chercher un utilisateur, la base de données se fait piéger et renvoie le premier compte du site (name1). C'est la faille V06. Par contre, la page de connexion résiste et les 15 tests avec des données invalides sont bloqués en erreur 400. Pour V09 sur l'email, le processeur a chauffé sous ZAP, mais un test isolé répond en 0,1 seconde : par honnêteté, on la garde donc comme potentielle.
+
+Slide 9 (35 secondes)
+Voici le bilan chiffré de tous nos tests : 8 failles prouvées dont 5 critiques, plus 1 potentielle. Sur nos 44 vérifications Postman, 0 échec : 21 préparent la base, 15 montrent des attaques bien bloquées par le serveur, et 8 prouvent directement 6 failles, complétées par V01 et V07.
+
+Slide 10 (15 secondes - transition)
+Pour résumer ma partie : un compte honnête suffit pour voler un voisin si le serveur oublie de vérifier qui possède la donnée. Je laisse la parole à Ikbel pour le tableau final, la démo ./run.sh et les corrections.
+
+
+PARTIE 3 : IKBEL MATMATI (SLIDES 11 À 15)
+
+Slide 11 (30 secondes)
+Merci Wissal. Voici la première moitié du tableau demandé avec l'attaque envoyée, le résultat obtenu, l'impact CID et la correction simple pour V01, V02 et V03. En sécurité, C veut dire Confidentialité (on lit un secret), I veut dire Intégrité (on modifie une donnée), et D veut dire Disponibilité (on peut supprimer ou bloquer le service).
+
+Slide 12 (30 secondes)
+Voici la suite du tableau pour V04, V05 et V06. Juste en bas, on retrouve nos 3 autres failles : la page d'erreur Werkzeug qui fuit du code Python (V07), la liste publique des comptes (V08) et le ralentissement potentiel sur l'email (V09).
+
+Slide 13 (40 secondes + 2 minutes de démo)
+Pourquoi deux outils ? Postman joue l'histoire entre Alice et Bob et trouve BOLA, BOPLA et la SQLi que ZAP avait ratée. ZAP scanne tout en 47 secondes et repère la page d'erreur Werkzeug et les en-têtes manquants, même s'il faut trier ses fausses alertes.
+
+Pendant la démo en direct (lancer ./run.sh dans le terminal) :
+Je lance ./run.sh, qui démarre Docker automatiquement et exécute nos 3 attaques en direct :
+1. D'abord /users/v1/_debug sans connexion : on voit tous les mots de passe en clair.
+2. Ensuite /books/v1/bobSecretBook avec le badge d'Alice : le serveur renvoie le secret privé de Bob.
+3. Enfin ' OR 1=1 -- dans /users/v1/ : la base renvoie name1 sans le connaître.
+
+Slide 14 (40 secondes)
+Pour conclure, la leçon principale est simple : être connecté montre qui vous êtes, mais ne donne pas tous les droits. En urgence P0 : cacher une longue clé secrète, vérifier le propriétaire sur chaque action, interdire admin=true, chiffrer les mots de passe et protéger le SQL. En P1 : supprimer /_debug, couper debug=True, valider les emails et activer HTTPS.
+
+Slide 15 (30 secondes)
+Enfin, cette annexe montre les 5 questions exactes posées à l'assistant IA pour lire la carte OpenAPI, repérer les cibles, organiser nos 44 tests et vérifier nos preuves sans erreur. Merci pour votre attention, nous sommes prêts pour vos questions.
